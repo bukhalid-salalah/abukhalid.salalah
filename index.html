@@ -883,11 +883,12 @@ function buildAdBoardLot() {
   for (const s of [-1, 1]) { scyl(steel, 0.16, 0.18, 7, FRONT_X - 0.45, 3.5, z + s * 4.2, 10); posts.push([FRONT_X - 0.45, z + s * 4.2, 0.2]); }
   sbox(steel, 0.2, H + 0.3, W + 0.3, FRONT_X - 0.4, 4.2, z);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), signMat(adBoardTex)); m.rotation.y = -Math.PI / 2; m.position.set(FRONT_X - 0.56, 4.2, z); scene.add(m);
-  // شاشة فيديو فوق اللوحة: أبو خالد يتكلم عن الخدمات
-  const SW2 = 7.6, SH2 = SW2 * 9 / 16;
-  for (const s of [-1, 1]) scyl(steel, 0.14, 0.14, SH2 + 0.6, FRONT_X - 0.45, 7 + (SH2 + 0.6) / 2, z + s * 3.2, 10);
-  sbox(colorMat(0x111214, 0.4), 0.2, SH2 + 0.24, SW2 + 0.24, FRONT_X - 0.4, 7.2 + SH2 / 2, z);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW2, SH2), new THREE.MeshBasicMaterial({ map: tvTexture() })); scr.rotation.y = -Math.PI / 2; scr.position.set(FRONT_X - 0.56, 7.2 + SH2 / 2, z); scene.add(scr);
+  // شاشة فيديو معلقة فوق نص الشارع: أبو خالد يتكلم عن الخدمات (وجهين)
+  const SW2 = 8.4, SH2 = SW2 * 9 / 16, gz = z + 6, gy = 5.6 + SH2 / 2, dark2 = colorMat(0x111214, 0.4);
+  for (const s of [-1, 1]) { scyl(steel, 0.2, 0.24, 5.6 + SH2 + 0.3, s * (ROAD_HALF + 0.7), (5.6 + SH2 + 0.3) / 2, gz, 12); posts.push([s * (ROAD_HALF + 0.7), gz, 0.3]); }
+  sbox(steel, (ROAD_HALF + 0.7) * 2, 0.28, 0.28, 0, 5.45, gz); sbox(steel, (ROAD_HALF + 0.7) * 2, 0.28, 0.28, 0, 5.75 + SH2, gz);
+  sbox(dark2, SW2 + 0.3, SH2 + 0.3, 0.22, 0, gy, gz);
+  for (const f of [1, -1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW2, SH2), new THREE.MeshBasicMaterial({ map: tvTexture() })); scr.rotation.y = f > 0 ? 0 : Math.PI; scr.position.set(0, gy, gz + f * 0.13); scene.add(scr); }
   places.push({ side: 1, z, name: 'لوحة الإعلانات' });
 }
 
