@@ -99,7 +99,7 @@
   #job b { color: #ffd84a; }
   body.driving #hint { display: none !important; }
   #job.late { background: rgba(160,40,40,.92); }
-  #toast { position: fixed; z-index: 7; top: 225px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 12px; background: #0f7a3d; color: #fff;
+  #toast { position: fixed; z-index: 7; top: 245px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 12px; background: #0f7a3d; color: #fff;
            font: 800 15px Cairo, sans-serif; direction: rtl; display: none; white-space: nowrap; }
   #toast.bad { background: #b42318; }
   body.inshop #hint, body.inshop #act { display: none !important; } body.inshop #talk { bottom: 230px; }
@@ -111,7 +111,7 @@
 <div id="title" class="hud"><img src="akface.webp" alt="">قرية أبو خالد</div>
 <div id="place" class="hud">بداية القرية</div>
 <div id="speed" class="hud">٠ كم/س</div>
-<div id="hint" class="hud">اسحب على الشاشة للمشي<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>مهرجان الخريف: جرّب عجلة الحظ · كل من المطاعم لا تجوع</div>
+<div id="hint" class="hud">اسحب على الشاشة للمشي<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>احتفال عام 2027: جرّب عجلة الحظ · كل من المطاعم لا تجوع</div>
 <button id="act"></button>
 <div id="stick"><div id="knob"></div></div>
 <div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b1b" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#3a3f46" stroke-width="8"/>
@@ -897,7 +897,7 @@ function buildFest() {
   for (let z = -22.5; z > -170; z -= 20) { if (Math.abs(z - STATION_Z) < 17) continue;
     for (const sx of [-1, 1]) { scyl(pole, 0.07, 0.09, 7.4, sx * 6.9, 3.7, z, 8); posts.push([sx * 6.9, z, 0.12]); }
     for (let i = 0; i < 15; i++) { const t = (i + 0.5) / 15, x = -6.9 + 13.8 * t, y = 7.3 - 1.5 * (1 - Math.pow(2 * t - 1, 2)); if (i % 2) sgeo(bulb, new THREE.SphereGeometry(0.11, 6, 5), x, y, z); else sbox(cols[(i / 2 + Math.round(-z / 20)) % 5 | 0], 0.5, 0.6, 0.03, x, y - 0.25, z); } }
-  const bt = canvasTex(1024, 160, (g, Wc, Hc) => { g.fillStyle = '#0f5c4a'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#ffd84a'; g.fillRect(0, 0, Wc, 10); g.fillRect(0, Hc - 10, Wc, 10); fitText(g, 'مهرجان الخريف في قرية أبو خالد', Wc - 80, 96); g.fillText('مهرجان الخريف في قرية أبو خالد', Wc / 2, Hc / 2 + 4); }), bm = signMat(bt);
+  const bt = canvasTex(1024, 160, (g, Wc, Hc) => { g.fillStyle = '#0f5c4a'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#ffd84a'; g.fillRect(0, 0, Wc, 10); g.fillRect(0, Hc - 10, Wc, 10); fitText(g, 'احتفال دخول عام 2027 في قرية أبو خالد', Wc - 80, 96); g.fillText('احتفال دخول عام 2027 في قرية أبو خالد', Wc / 2, Hc / 2 + 4); }), bm = signMat(bt);
   for (const sx of [-1, 1]) { scyl(pole, 0.12, 0.14, 8.6, sx * 6.9, 4.3, -52, 10); posts.push([sx * 6.9, -52, 0.16]); }
   for (const [dz, ry] of [[0.03, 0], [-0.03, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 1.9), bm); m.rotation.y = ry; m.position.set(0, 7.6, -52 + dz); scene.add(m); }
   const [kx, kz] = KIOSK, red = colorMat(0xd93a34, 0.6), wh = colorMat(0xf7f3e8, 0.6);
@@ -909,13 +909,17 @@ function buildFest() {
   festWheel = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), signMat(wt)); festWheel.rotation.y = Math.PI / 2; festWheel.position.set(kx - 0.3, FL + 2.05, kz); scene.add(festWheel);
   const st = canvasTex(512, 128, (g, Wc, Hc) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#1b1b1b'; fitText(g, 'عجلة الحظ', Wc - 60, 90); g.fillText('عجلة الحظ', Wc / 2, Hc / 2 + 4); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.56), signMat(st)); sm.rotation.y = Math.PI / 2; sm.position.set(kx + 0.87, FL + 3.05, kz); scene.add(sm);
-  for (let i = 0; i < 3; i++) { const n = 60, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  for (let i = 0; i < 8; i++) { const n = 60, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, transparent: true, depthWrite: false, fog: false })); pts.frustumCulled = false; pts.visible = false; scene.add(pts); FIRE.push({ pts, vel: new Float32Array(n * 3), life: 9 }); }
 }
+const NY_AT = new Date(2027, 0, 1, 0, 0, 0).getTime(); let nyDone = Date.now() >= NY_AT;
+const newYear = () => Math.ceil((NY_AT - Date.now()) / 1000);                     // الثواني الباقية على 2027
+function nyText() { const s = newYear(); if (s <= 0) { if (!nyDone) { nyDone = true; toast('دخل عام 2027! كل عام وأنتم بخير'); } return '<b>عام 2027 سعيد · كل عام وأنتم بخير</b>'; }
+  const p2 = n => (n < 10 ? '0' : '') + n; return 'باقي على عام 2027: <b>' + p2(s / 3600 | 0) + ':' + p2((s / 60 | 0) % 60) + ':' + p2(s % 60) + '</b>'; }
 function updateFest(dt) {
   if (festWheel && !festWheel.userData.spin) festWheel.rotation.x += dt * 0.5;
   fwT -= dt;
-  if (fwT <= 0) { fwT = 1.2 + Math.random() * 1.6; const f = FIRE.find(q => q.life > 1.8); if (f) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const ox = state.x + d.x * 70 + (Math.random() - 0.5) * 40, oz = state.z + d.z * 70 + (Math.random() - 0.5) * 30, oy = 20 + Math.random() * 10, a = f.pts.geometry.attributes.position.array;
+  if (fwT <= 0) { fwT = newYear() <= 0 ? 0.3 + Math.random() * 0.5 : 1.2 + Math.random() * 1.6; const f = FIRE.find(q => q.life > 1.8); if (f) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const ox = state.x + d.x * 70 + (Math.random() - 0.5) * 40, oz = state.z + d.z * 70 + (Math.random() - 0.5) * 30, oy = 20 + Math.random() * 10, a = f.pts.geometry.attributes.position.array;
       f.pts.material.color.setHSL(Math.random(), 1, 0.6); f.life = 0; f.pts.visible = true;
       for (let i = 0; i < a.length; i += 3) { a[i] = ox; a[i + 1] = oy; a[i + 2] = oz; const u = Math.random() * 2 - 1, ph = Math.random() * 6.283, r = Math.sqrt(1 - u * u), sp = 5 + Math.random() * 5; f.vel[i] = r * Math.cos(ph) * sp; f.vel[i + 1] = u * sp; f.vel[i + 2] = r * Math.sin(ph) * sp; } } }
   for (const f of FIRE) { if (!f.pts.visible) continue; f.life += dt; if (f.life > 1.8) { f.pts.visible = false; continue; } const a = f.pts.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] += f.vel[i] * dt; a[i + 1] += f.vel[i + 1] * dt; a[i + 2] += f.vel[i + 2] * dt; f.vel[i + 1] -= 4 * dt; } f.pts.geometry.attributes.position.needsUpdate = true; f.pts.material.opacity = 1 - f.life / 1.8; }
@@ -1561,7 +1565,7 @@ function updateJobs() {
     if (!job) { if (!beacon || !beacon.visible || beacon.userData.p !== p) { setBeacon(p, 0x52e08a); beacon.userData.p = p; } }
   }
   if (beacon && beacon.visible) beacon.children[0].material.opacity = 0.28 + 0.14 * Math.sin(now / 250);
-  txt = (txt ? txt + '<br>' : '') + dayText();
+  txt = nyText() + '<br>' + (txt ? txt + '<br>' : '') + dayText();
   if (txt !== jobTxt) { jobTxt = txt; jobEl.innerHTML = txt; jobEl.style.display = txt ? 'block' : 'none'; }
 }
 let vacancies = null;
