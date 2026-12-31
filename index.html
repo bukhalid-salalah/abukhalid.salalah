@@ -108,8 +108,8 @@
 <body>
 <canvas id="game"></canvas>
 
-<div id="title" class="hud"><img src="akface.webp" alt="">شارع أبو خالد</div>
-<div id="place" class="hud">بداية الشارع</div>
+<div id="title" class="hud"><img src="akface.webp" alt="">قرية أبو خالد</div>
+<div id="place" class="hud">بداية القرية</div>
 <div id="speed" class="hud">٠ كم/س</div>
 <div id="hint" class="hud">اسحب على الشاشة للمشي<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>مهرجان الخريف: جرّب عجلة الحظ · كل من المطاعم لا تجوع</div>
 <button id="act"></button>
@@ -124,7 +124,7 @@
 <div id="toast"></div> 
 <div id="job"></div>
 <button id="mapBtn">الخارطة</button>
-<div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة شارع أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ</div></div></div>
+<div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة قرية أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ</div></div></div>
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
 <div id="luck"><div class="box"><div class="w"></div></div></div>
@@ -142,7 +142,7 @@
   </div>
 </div>
 
-<div id="loading"><img src="akwave.webp" alt=""><span>شارع أبو خالد…</span></div>
+<div id="loading"><img src="akwave.webp" alt=""><span>قرية أبو خالد…</span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="GLTFLoader.js"></script>
@@ -151,7 +151,7 @@
    إعدادات سهلة التعديل
    ===================================================================== */
 const OFFICE_NAME = 'مكتب أبو خالد';
-const STREET_NAME = 'شارع أبو خالد';
+const STREET_NAME = 'قرية أبو خالد';
 
 // المحلات: n الاسم، c لون اللوحة، a لون الكتابة، t نوع الداخل (market رفوف، food مطعم/مقهى، service حلاق/خياط، office مكتب)
 // أول ثمانية هم نفس محلات «مشاوير أبو خالد» بألوانهم
@@ -179,8 +179,8 @@ const INSTA = 'abukhalid.salalah';
 const SERVICES = [
   { h: 'لكل المحلات' },
   { n: 'إعلان كرتون', p: 'السعر حسب الإعلان', d: 'أبو خالد يزور محلك في ريل كرتوني، ويحكي عن عرضك بأسلوبه.' },
-  { n: 'محلك في اللعبة', p: 'السعر بالاتفاق', d: 'محل باسمك ولونك في الشارع، واللاعب يدخله ويشوف عرضك.' },
-  { n: 'اللوحة الكبيرة', p: 'السعر بالاتفاق', d: 'اسمك وعرضك على أكبر لوحة في الشارع، قدام كل لاعب.' },
+  { n: 'محلك في اللعبة', p: 'السعر بالاتفاق', d: 'محل باسمك ولونك في القرية، واللاعب يدخله ويشوف عرضك.' },
+  { n: 'اللوحة الكبيرة', p: 'السعر بالاتفاق', d: 'اسمك وعرضك على أكبر لوحة في القرية، قدام كل لاعب.' },
   { h: 'للأراضي والعقار' },
   { n: 'تصوير درون', p: '60 ريال', d: 'فيديو جوي لأرضك من فوق، يبيّن الموقع والشوارع والجيران.' },
   { n: 'بيت ينبني', p: '15 ريال بدل 20', d: 'فيديو يبني بيت على أرضك من الصفر، تصوّر تخيلي للمشتري.' },
@@ -897,7 +897,7 @@ function buildFest() {
   for (let z = -22.5; z > -170; z -= 20) { if (Math.abs(z - STATION_Z) < 17) continue;
     for (const sx of [-1, 1]) { scyl(pole, 0.07, 0.09, 7.4, sx * 6.9, 3.7, z, 8); posts.push([sx * 6.9, z, 0.12]); }
     for (let i = 0; i < 15; i++) { const t = (i + 0.5) / 15, x = -6.9 + 13.8 * t, y = 7.3 - 1.5 * (1 - Math.pow(2 * t - 1, 2)); if (i % 2) sgeo(bulb, new THREE.SphereGeometry(0.11, 6, 5), x, y, z); else sbox(cols[(i / 2 + Math.round(-z / 20)) % 5 | 0], 0.5, 0.6, 0.03, x, y - 0.25, z); } }
-  const bt = canvasTex(1024, 160, (g, Wc, Hc) => { g.fillStyle = '#0f5c4a'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#ffd84a'; g.fillRect(0, 0, Wc, 10); g.fillRect(0, Hc - 10, Wc, 10); fitText(g, 'مهرجان الخريف في شارع أبو خالد', Wc - 80, 96); g.fillText('مهرجان الخريف في شارع أبو خالد', Wc / 2, Hc / 2 + 4); }), bm = signMat(bt);
+  const bt = canvasTex(1024, 160, (g, Wc, Hc) => { g.fillStyle = '#0f5c4a'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#ffd84a'; g.fillRect(0, 0, Wc, 10); g.fillRect(0, Hc - 10, Wc, 10); fitText(g, 'مهرجان الخريف في قرية أبو خالد', Wc - 80, 96); g.fillText('مهرجان الخريف في قرية أبو خالد', Wc / 2, Hc / 2 + 4); }), bm = signMat(bt);
   for (const sx of [-1, 1]) { scyl(pole, 0.12, 0.14, 8.6, sx * 6.9, 4.3, -52, 10); posts.push([sx * 6.9, -52, 0.16]); }
   for (const [dz, ry] of [[0.03, 0], [-0.03, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 1.9), bm); m.rotation.y = ry; m.position.set(0, 7.6, -52 + dz); scene.add(m); }
   const [kx, kz] = KIOSK, red = colorMat(0xd93a34, 0.6), wh = colorMat(0xf7f3e8, 0.6);
