@@ -103,6 +103,18 @@
            font: 800 15px Cairo, sans-serif; direction: rtl; display: none; white-space: nowrap; }
   #toast.bad { background: #b42318; }
   body.inshop #hint, body.inshop #act { display: none !important; } body.inshop #talk { bottom: 230px; }
+  /* شاشة أنظف: شريط رفيع فوق، والمهام والخارطة أزرار صغيرة على الجنب */
+  #title { display: none; }
+  #place { top: 8px; left: 8px; font-size: 11px; padding: 3px 9px; border-radius: 9px; max-width: 44vw; }
+  #wallet { top: 8px; right: 8px; font-size: 12px; padding: 3px 9px; border-radius: 9px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  #wallet small { margin: 0 !important; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; }
+  #mapBtn, #jobBtn { position: fixed; z-index: 5; right: 8px; left: auto; top: 42%; padding: 4px 10px; border-radius: 10px; border: 2px solid #ffd84a; background: rgba(20,24,32,.8); color: #ffd84a; font: 800 12px Cairo, sans-serif; touch-action: manipulation; }
+  #jobBtn { top: calc(42% + 36px); border-color: #52e08a; color: #52e08a; } #jobBtn.on { background: #0f5a3c; color: #fff; }
+  body.driving #mapBtn { top: 42%; } body.inshop #jobBtn { display: none; }
+  #speed { top: auto; bottom: 186px; left: 16px; font-size: 15px; padding: 2px 10px; }
+  #fuel { top: auto; bottom: 222px; left: 16px; }
+  #job { top: 38px; right: 8px; max-width: 72vw; } body:not(.jobopen) #job { display: none !important; }
+  #toast { top: 44px; }
 </style>
 </head>
 <body>
@@ -124,11 +136,12 @@
 <div id="toast"></div> 
 <div id="job"></div>
 <button id="mapBtn">الخارطة</button>
+<button id="jobBtn">المهام</button>
 <div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة قرية أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ</div></div></div>
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
 <div id="luck"><div class="box"><div class="w"></div></div></div>
-<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads.mp4" preload="none" controls playsinline style="max-width:96vw;max-height:74vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
+<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads3.mp4" preload="none" controls playsinline style="max-width:96vw;max-height:74vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
 <div id="ads">
   <div class="card">
     <header>
@@ -869,7 +882,7 @@ function drawAdBoard(g, Wc, Hc) {
 let tvTexC = null;
 function tvTexture() {            // فيديو الخدمات (بدون صوت) على شاشة المكتب وشاشة الشارع
   if (tvTexC) return tvTexC;
-  tvVid = document.createElement('video'); tvVid.src = 'ads.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
+  tvVid = document.createElement('video'); tvVid.src = 'ads3.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
   tvTexC = new THREE.VideoTexture(tvVid); tvTexC.encoding = THREE.sRGBEncoding; return tvTexC;
 }
 let tvOn = false;
@@ -1543,7 +1556,7 @@ function menuShow(name) {
     ops.appendChild(bt);
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
-    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads.mp4')); ops.appendChild(b2);
+    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads3.mp4')); ops.appendChild(b2);
     const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village2.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
@@ -1559,6 +1572,7 @@ function doWork(it) {
   voice.timer = setTimeout(() => { if (voice.token !== token) return; talkEl.style.display = 'none'; game.money += it[1]; saveGame(); toast('خلصت الشغل، حصلت ' + it[1] + ' ريال'); dayTick('work'); menuBusy(false); }, it[2]);
 }
 /* ---------- الشغل برّا: توصيل طلبات وتاكسي ---------- */
+{ const jb = document.getElementById('jobBtn'); jb.addEventListener('click', () => { jb.classList.toggle('on', document.body.classList.toggle('jobopen')); }); }
 const jobEl = document.getElementById('job'); let job = null, fare = null, beacon = null, jobTxt = '';
 const shopPlaces = () => places.filter(p => MENU[p.name] || Object.keys(MENU).some(q => p.name.indexOf(q) === 0));
 function setBeacon(p, col) {
