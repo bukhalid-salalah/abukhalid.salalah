@@ -874,7 +874,7 @@ function tvTexture() {            // فيديو الخدمات (بدون صوت)
 }
 let tvOn = false;
 function tvTick() {               // الفيديو يشتغل بس لما اللاعب قريب من الشاشة
-  if (!tvVid) return; const want = !state.panel && (voice.room === OFFICE_NAME || (Math.abs(state.z - BOARD_Z) < 55 && !voice.room));
+  if (!tvVid) return; const want = !state.panel && (voice.room === OFFICE_NAME || !voice.room);
   if (want === tvOn) return; tvOn = want; if (want) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => { tvOn = false; }); } else tvVid.pause();
 }
 function buildAdBoardLot() {
@@ -968,8 +968,16 @@ function buildBillboard(side, z, ad) {
     g.lineWidth = 11; g.strokeStyle = ad.fg; g.beginPath(); if (g.roundRect) g.roundRect(x0, cy - ic / 2, ic, ic, 24); else g.rect(x0, cy - ic / 2, ic, ic); g.stroke(); g.beginPath(); g.arc(x0 + ic / 2, cy, 22, 0, 7); g.stroke(); g.beginPath(); g.arc(x0 + ic * 0.76, cy - ic * 0.26, 6, 0, 7); g.fill();
     g.textAlign = 'left'; g.fillText(h, x0 + ic + 26, cy + 6); g.textAlign = 'center'; g.direction = 'rtl';
   });
-  const sm = signMat(tex);
-  for (const [dz, ry] of [[0.22, 0], [-0.22, Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(W, H), sm); p.rotation.y = ry; p.position.set(x, y + H / 2 - 0.3, z + dz); scene.add(p); }
+  // لوحات صغيرة تحت على يمين ويسار الشارع: «للإعلان هنا»
+  const sm = signMat(tex), sw = 2.8, sh = 1.4, sz = z + 7;
+  for (const sd of [-1, 1]) { const sx = sd * (ROAD_HALF + 0.75);
+    for (const k of [-1, 1]) scyl(steel, 0.05, 0.05, 1.5, sx + k * (sw / 2 - 0.15), 0.75, sz, 8);
+    sbox(steel, sw + 0.12, sh + 0.12, 0.1, sx, 1.5 + sh / 2, sz); posts.push([sx, sz, 0.5]);
+    for (const [dz, ry] of [[0.06, 0], [-0.06, Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), sm); p.rotation.y = ry; p.position.set(sx, 1.5 + sh / 2, sz + dz); scene.add(p); } }
+  // اللوحة الكبيرة تعرض فيديو أبو خالد يتكلم (16:9 وسط اللوحة)
+  const vm = new THREE.MeshBasicMaterial({ map: tvTexture() }), bk = new THREE.MeshBasicMaterial({ color: 0x0d2b33 }), VW = H * 16 / 9;
+  for (const [dz, ry] of [[0.22, 0], [-0.22, Math.PI]]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(W, H), bk); q.rotation.y = ry; q.position.set(x, y + H / 2 - 0.3, z + dz); scene.add(q);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(VW, H), vm); p.rotation.y = ry; p.position.set(x, y + H / 2 - 0.3, z + dz * 1.1); scene.add(p); }
 }
 function buildGates() {
   const stone = wallMat(0xe6d4b6), green = colorMat(0x123c46, 0.6);
