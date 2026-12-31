@@ -128,6 +128,7 @@
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
 <div id="luck"><div class="box"><div class="w"></div></div></div>
+<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads.mp4" preload="none" controls playsinline style="width:96vw;max-height:70vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
 <div id="ads">
   <div class="card">
     <header>
@@ -795,7 +796,7 @@ function buildShop(side, zc, shop, idx, n) {
 }
 
 /* ---------- مكتب أبو خالد (أزرق غامق وأصفر مثل «مشاوير أبو خالد») ---------- */
-let adBoardTex, officeRoom;
+let adBoardTex, officeRoom, tvVid;
 function buildOffice() {
   const zc = OFFICE_Z, w = SLOT * 2 - 0.04, d = 11, u = 1;
   const carpet = texMat('carpet', T.carpet, { roughness: 0.95 });
@@ -841,6 +842,12 @@ function buildOffice() {
   for (let i = 0; i < 5; i++) fbox(b, cush, 0.5, 0.4, 0.16, 2.0 + i * 1.3, FL + 0.6, -(hw - 0.6));
   fbox(b, wood, 1.6, 0.4, 0.8, 4.6, FL + 0.2, -(hw - 2.2));
   block(b, 1.3, 7.9, -hw, -(hw - 1.3)); block(b, 3.7, 5.5, -(hw - 2.7), -(hw - 1.7));
+  // شاشة فيديو الخدمات فوق المجلس
+  tvVid = document.createElement('video'); tvVid.src = 'ads.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
+  const tvTex = new THREE.VideoTexture(tvVid); tvTex.encoding = THREE.sRGBEncoding;
+  fbox(b, colorMat(0x111214, 0.4), 3.56, 2.02, 0.08, 4.6, FL + 2.2, -(hw - b.t - 0.09));
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4 * 9 / 16), new THREE.MeshBasicMaterial({ map: tvTex }));
+  tv.position.set(wx(b, 4.6), FL + 2.2, zc - hw + b.t + 0.18); scene.add(tv);
   adBoardTex = canvasTex(1440, 800, drawAdBoard);
   fbox(b, colorMat(0x1c1e22, 0.5), 5.0, 2.75, 0.08, 4.8, FL + 1.75, hw - b.t - 0.09);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 4.8 * 800 / 1440), signMat(adBoardTex));
@@ -1514,7 +1521,8 @@ function menuShow(name) {
     bt.addEventListener('click', () => (m === 'work' ? doWork(it) : buy(name, it)));
     ops.appendChild(bt);
   });
-  if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt); }
+  if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
+    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', vidOpen); ops.appendChild(b2); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
     for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
@@ -1586,11 +1594,15 @@ window.__shop = { game, buy, doWork, menuFor };
 function talkUpdate(room) {
   const name = room ? room.name : null; if (name === voice.room) return;
   voice.room = name; talkStop(); voice.token = (voice.token || 0) + 1; menuShow(name);
+  if (tvVid) { if (name === OFFICE_NAME) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => {}); } else tvVid.pause(); }
   const kind = name && talkKind(name), now = performance.now(); if (!kind) return;
   if (voice.last[name] && now - voice.last[name] < 15000) return; voice.last[name] = now;
   const token = voice.token, T = TALK[kind];
   voice.timer = setTimeout(() => say('a_' + (TALK_A[kind] || kind), T[0], true, token).then(() => say('r_' + kind, T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }), 500);
 }
+const vidBox = document.getElementById('vid'), vidEl = document.getElementById('vidEl');
+function vidOpen() { state.panel = true; talkStop(); voice.token = (voice.token || 0) + 1; if (tvVid) tvVid.pause(); vidBox.style.display = 'flex'; try { vidEl.currentTime = 0; } catch (e) {} const pr = vidEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
+document.getElementById('vidClose').addEventListener('click', () => { vidEl.pause(); vidBox.style.display = 'none'; state.panel = false; if (tvVid && voice.room === OFFICE_NAME) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => {}); } });
 window.__voice = voice;
 const fuelEl = document.getElementById('fuel'), fuelBtn = document.getElementById('fuelBtn'); let lastFuel = '', lastFb = '';
 fuelBtn.addEventListener('click', () => { const v = state.car; if (fuelBtn.textContent.indexOf('عجلة') >= 0) { spinWheel(); return; }
