@@ -128,7 +128,7 @@
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
 <div id="luck"><div class="box"><div class="w"></div></div></div>
-<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads.mp4" preload="none" controls playsinline style="width:96vw;max-height:70vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
+<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads.mp4" preload="none" controls playsinline style="max-width:96vw;max-height:74vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
 <div id="ads">
   <div class="card">
     <header>
@@ -1544,7 +1544,7 @@ function menuShow(name) {
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
     const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads.mp4')); ops.appendChild(b2);
-    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village.mp4')); ops.appendChild(b3); }
+    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village2.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
     for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
