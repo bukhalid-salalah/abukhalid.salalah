@@ -1245,7 +1245,7 @@ function buildWorld() {
   BILLBOARDS.forEach((ad, i) => buildBillboard(i % 2 ? 1 : -1, -18 - i * 37, ad));
   for (let i = 0; i < 18; i++) {
     const z = -5 - i * SLOT;
-    if (i % 2 === 0) { palm(-(ROAD_HALF + 1.5), z, 0.95 + (i % 3) * 0.08); if (Math.abs(z - 5 - OFFICE_Z) > 6 && Math.abs(z - 5 - STATION_Z) > 15.5) palm(ROAD_HALF + 1.5, z - 5, 0.92 + (i % 4) * 0.06); }
+    if (i % 2 === 0) { palm(-(ROAD_HALF + 1.5), z, 0.95 + (i % 3) * 0.08); if (Math.abs(z - 5 - OFFICE_Z) > 6 && Math.abs(z - 5 - BOARD_Z) > 6 && Math.abs(z - 5 - STATION_Z) > 15.5) palm(ROAD_HALF + 1.5, z - 5, 0.92 + (i % 4) * 0.06); }
     else { lamp(-1, z); if (Math.abs(z - 5 - STATION_Z) > 15.5) lamp(1, z - 5); }
   }
   for (const [s, z] of [[-1, -33], [1, -72], [-1, -117], [1, -139]]) { scyl(colorMat(0x1f6f3b, 0.6), 0.28, 0.24, 0.9, s * (FRONT_X - 0.6), FL + 0.45, z, 12); posts.push([s * (FRONT_X - 0.6), z, 0.3]); }
