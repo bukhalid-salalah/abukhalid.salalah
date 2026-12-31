@@ -181,8 +181,8 @@ const SERVICES = [
   { n: 'لوحة صغيرة', p: '5 ريال في الأسبوع', d: 'إعلانك على لوحة صغيرة في القرية لمدة أسبوع.' },
   { n: 'لوحة كبيرة', p: '10 ريال في الأسبوع', d: 'إعلانك على لوحة كبيرة في القرية، قدام كل لاعب، لمدة أسبوع.' },
   { h: 'إعلان كرتون مع اللوحة' },
-  { n: 'كرتون + لوحة صغيرة', p: '15 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد، ومعه إعلانك على لوحة صغيرة لمدة أسبوع.' },
-  { n: 'كرتون + لوحة كبيرة', p: '20 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد، ومعه إعلانك على لوحة كبيرة لمدة أسبوع.' }
+  { n: 'كرتون + لوحة صغيرة', p: '20 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد، ومعه إعلانك على لوحة صغيرة لمدة أسبوع.' },
+  { n: 'كرتون + لوحة كبيرة', p: '25 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد، ومعه إعلانك على لوحة كبيرة لمدة أسبوع.' }
 ];
 
 // اللوحات الإعلانية على الأعمدة (غيّر النص إذا انباعت المساحة)
@@ -1415,12 +1415,13 @@ function talkKind(name) {
   return sh.t === 'food' ? 'food' : sh.t === 'service' ? 'service' : sh.t === 'office' ? 'office' : 'market';
 }
 const talkEl = document.getElementById('talk'), voice = { el: null, ok: false, timer: 0, room: null, last: {} };
+const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 function voiceUnlock() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';          // آيفون: الصوت يطلع حتى لو الجوال صامت
     if (!voice.el) { voice.el = new Audio(); voice.el.preload = 'auto'; voice.el.setAttribute('playsinline', ''); }
     if (voice.ok || voice.busy) return;
-    const el = voice.el; voice.busy = true; el.muted = true; el.src = 'v_a_market.mp3';
+    const el = voice.el; voice.busy = true; el.muted = true; el.src = SILENT;                 // ملف صامت: ما ينسمع شي في بداية اللعبة
     const pr = el.play(); if (pr && pr.then) pr.then(() => { el.pause(); el.muted = false; voice.ok = true; voice.busy = false; }).catch(() => { el.muted = false; voice.busy = false; });
     else { el.pause(); el.muted = false; voice.ok = true; voice.busy = false; }
   } catch (e) { voice.busy = false; }
@@ -1496,7 +1497,7 @@ function hungryBlock() { if (!starving() || game.money < 2) return false; toast(
 function saveGame() { drawWallet(); try { localStorage.setItem('akGame', JSON.stringify(game)); } catch (e) {} }
 saveGame();
 let toastT = 0;
-const DAILY = [{ k: 'delivery', n: 3, t: 'وصّل 3 طلبات', r: 15 }, { k: 'taxi', n: 3, t: 'وصّل 3 زباين تاكسي', r: 15 }, { k: 'work', n: 4, t: 'اشتغل 4 مرات في المحلات', r: 12 }, { k: 'shift', n: 2, t: 'داوم في وظيفتين من مكتب التوظيف', r: 20 }, { k: 'wheel', n: 3, t: 'لف عجلة الحظ 3 مرات', r: 8 }];
+const DAILY = [{ k: 'delivery', n: 3, t: 'وصّل 3 طلبات', r: 15 }, { k: 'taxi', n: 3, t: 'وصّل 3 زباين تاكسي', r: 15 }, { k: 'delivery', n: 2, t: 'وصّل طلبين', r: 10 }, { k: 'shift', n: 2, t: 'داوم في وظيفتين من مكتب التوظيف', r: 20 }, { k: 'wheel', n: 3, t: 'لف عجلة الحظ 3 مرات', r: 8 }];
 function today() { const d = new Date(), ds = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!game.day || game.day.d !== ds) { game.day = { d: ds, i: (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % DAILY.length, c: 0, done: false }; } return game.day; }
 function dayTick(kind) { const t = today(), q = DAILY[t.i]; if (t.done || q.k !== kind) return; t.c++; if (t.c >= q.n) { t.done = true; game.money += q.r; setTimeout(() => toast('خلصت تحدي اليوم! جائزتك ' + q.r + ' ريال'), 2400); } saveGame(); }
 function dayText() { const t = today(), q = DAILY[t.i]; return t.done ? 'تحدي اليوم: خلصته ✓ تعال باكر' : 'تحدي اليوم: <b>' + q.t + '</b> (' + t.c + '/' + q.n + ') · جائزة ' + q.r + ' ريال'; }
@@ -1516,7 +1517,7 @@ function menuShow(name) {
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
-    for (const [t, pay, fn] of [['اشتغل هنا', wage, () => doWork(['شغل في ' + name, wage, 3500])], ['وصّل طلب', 0, () => startDelivery(name)]]) {
+    for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
       const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); bt.className = 'work'; a.textContent = t; b.textContent = pay ? '+' + pay + ' ريال' : 'بالمسافة'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', fn); ops.appendChild(bt); }
   }
   menuEl.style.display = 'block';
