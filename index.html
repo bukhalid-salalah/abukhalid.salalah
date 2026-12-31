@@ -1477,7 +1477,7 @@ const MENU = {
   'آيس كريم': [['فانيلا', 1], ['شوكولاتة', 1], ['مانجو', 1]],
   'قرطاسية': [['دفتر', 1], ['أقلام', 2], ['شنطة مدرسة', 9]],
 };
-const WORK = [['رد على الزباين', 5, 2500], ['احجز إعلان لزبون', 15, 4000], ['بيع أرض لزبون', 50, 7000]];     // شغل أبو خالد في مكتبه: الاسم، الأجر، الوقت
+const WORK = [];     // شغل أبو خالد في مكتبه: الاسم، الأجر، الوقت
 const ORDER_R = { cafe: ['o_kumar', 'حاضر أرباب، الحين يجهز.'], grocery: ['o_kumar', 'حاضر أرباب، الحين يجهز.'], food: ['o_amer', 'حاضر أبو خالد، الحين يجهز لك.'], service: ['o_amer', 'حاضر أبو خالد، الحين يجهز لك.'],
   market: ['o_musallam', 'تفضل أبو خالد، بالعافية عليك.'], office: ['o_musallam', 'تفضل أبو خالد، بالعافية عليك.'], barber: ['o_faisal', 'أبشر أبو خالد، الحين نضبطك.'] };
 const game = { money: 10, bag: {}, food: 0.8 };
@@ -1506,7 +1506,7 @@ function menuBusy(b) { menuEl.querySelectorAll('button').forEach(q => q.disabled
 function menuShow(name) {
   const m = menuFor(name); document.body.classList.toggle('inshop', !!m); if (!m) { menuEl.style.display = 'none'; return; }
   const ops = menuEl.querySelector('.ops'); ops.innerHTML = '';
-  if (m === 'jobs') { jobsMenu(ops); menuEl.style.display = 'block'; return; } menuEl.querySelector('h4').textContent = m === 'work' ? 'اشتغل واكسب فلوس:' : 'ايش تبغى من ' + name + '؟';
+  if (m === 'jobs') { jobsMenu(ops); menuEl.style.display = 'block'; return; } menuEl.querySelector('h4').textContent = m === 'work' ? 'مكتب أبو خالد:' : 'ايش تبغى من ' + name + '؟';
   (m === 'work' ? WORK : m).forEach(it => {
     const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b');
     a.textContent = it[0]; b.textContent = (m === 'work' ? '+' : '') + it[1] + ' ريال'; if (m === 'work') bt.className = 'work'; bt.appendChild(a); bt.appendChild(b);
@@ -1576,7 +1576,7 @@ function jobsMenu(ops) {
 }
 function buy(name, it) {
   talkStop(); const token = voice.token = (voice.token || 0) + 1, kind = talkKind(name) || 'market';
-  if (game.money < it[1]) { toast('فلوسك ما تكفي، اشتغل في مكتب أبو خالد', true); return; }
+  if (game.money < it[1]) { toast('فلوسك ما تكفي، دوّر شغل في مكتب التوظيف', true); return; }
   game.money -= it[1]; game.bag[it[0]] = (game.bag[it[0]] || 0) + 1; const eat = isFood(name); if (eat) game.food = Math.min(1, game.food + (it[1] >= 5 ? 0.6 : it[1] >= 2 ? 0.4 : 0.25)); saveGame(); toast((eat ? 'أكلت ' : 'اشتريت ') + it[0] + ' بـ ' + it[1] + ' ريال' + (eat ? ' · الشبع ' + Math.round(game.food * 100) + '٪' : '')); menuBusy(true);
   const r = ORDER_R[kind] || ORDER_R.market;
   say('a_order', 'أبغى هذا لو سمحت.', true, token).then(() => say(r[0], r[1], false, token)).then(() => { if (voice.token === token) { talkEl.style.display = 'none'; menuBusy(false); } });
