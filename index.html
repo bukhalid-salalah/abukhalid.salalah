@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>abukhalid.salalah</title>
+<meta name="claude:search" content="لعبة محاكاة ثلاثية الأبعاد بكاميرا من خلف الشخصية: رجل بدشداشة وكمّة يمشي في شارع مستقيم فيه محلات يمين ويسار، يدخل المحلات ومكتب أبو خالد، ويركب سيارة ويسوقها بين دوّارين. فيه لوحات «مساحة إعلانية» ولوحة إعلانات. Third-person 3D street simulator: walk, enter shops, drive cars, billboards.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; background: #9cc6e8; font-family: 'Cairo', system-ui, sans-serif; }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud { position: fixed; z-index: 5; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #title img { height: 34px; vertical-align: middle; margin: -6px 0 -4px 6px; }
+  #title { top: 12px; right: 12px; background: #123c46; color: #ffc821; font-weight: 900; font-size: 16px;
+           padding: 5px 14px; border-radius: 12px; border: 2px solid #ffc821; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+  #place { top: 12px; left: 12px; background: rgba(20,24,32,.8); color: #fff; font-weight: 800; font-size: 14px;
+           padding: 7px 14px; border-radius: 12px; max-width: 52vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #speed { top: 58px; left: 12px; background: rgba(20,24,32,.8); color: #7CFFB2; font-weight: 900; font-size: 20px;
+           padding: 4px 16px; border-radius: 12px; display: none; direction: rtl; }
+  #hint { bottom: 22px; left: 50%; transform: translateX(-50%); background: rgba(20,24,32,.8); color: #fff; text-align: center;
+          font-weight: 600; font-size: 13px; line-height: 1.7; padding: 8px 18px; border-radius: 18px; width: max-content; max-width: 88vw; transition: opacity .6s; }
+  #act { position: fixed; z-index: 6; bottom: 104px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap;
+         background: #ffd23f; color: #1b1b1b; font-family: inherit; font-weight: 900; font-size: 19px;
+         padding: 11px 28px; border: 3px solid #1b1b1b; border-radius: 16px; box-shadow: 0 6px 0 #1b1b1b; cursor: pointer; }
+  #act:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 2px 0 #1b1b1b; }
+  #wheel, #pedals { position: fixed; z-index: 7; bottom: 44px; display: none; touch-action: none; }
+  #wheel { left: 16px; width: 132px; height: 132px; }
+  #wheel svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
+  #pedals { right: 14px; gap: 10px; align-items: flex-end; direction: ltr; }
+  .pedal { border: 3px solid #1b1b1b; border-radius: 14px; box-shadow: 0 5px 0 #1b1b1b; color: #fff; font: 800 15px Cairo, sans-serif; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; touch-action: none;
+           background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 4px, transparent 4px 13px); }
+  #brake { width: 76px; height: 78px; background-color: #b3262b; }
+  #gas { width: 62px; height: 124px; background-color: #2f8f4e; }
+  .pedal.on { transform: translateY(4px); box-shadow: 0 1px 0 #1b1b1b; filter: brightness(1.25); }
+  body.driving #act { bottom: 196px; }
+  #stick { position: fixed; z-index: 4; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+           background: rgba(255,255,255,.2); border: 3px solid rgba(255,255,255,.75); display: none; pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+          background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  #loading img { height: min(46vh, 380px); }
+  #loading { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center;
+             background: #123c46; color: #ffc821; font-weight: 900; font-size: 26px; }
+  #ads { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+         background: rgba(8,30,20,.72); padding: 16px; box-sizing: border-box; }
+  #ads .card { width: min(560px, 100%); max-height: 92vh; overflow: auto; background: #fff8e6; border-radius: 22px;
+               border: 4px solid #123c46; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+  #ads header { background: #123c46; color: #ffc821; text-align: center; padding: 14px 12px; border-radius: 16px 16px 0 0; }
+  #ads header h1 { margin: 0; font-size: 28px; font-weight: 900; }
+  #ads header p { margin: 2px 0 0; color: #fff; font-size: 15px; font-weight: 600; }
+  #ads h2 { margin: 14px 16px 8px; font-size: 19px; font-weight: 900; color: #123c46; }
+  #slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 16px; }
+  .slot { border-radius: 14px; padding: 14px 8px; text-align: center; color: #fff; font-weight: 900; font-size: 17px; border: 3px solid #1b1b1b; }
+  .slot small { display: block; font-size: 13px; font-weight: 600; opacity: .95; }
+  #srv { padding: 0 16px; display: grid; gap: 8px; }
+  #srv h3 { margin: 8px 0 0; font-size: 16px; font-weight: 900; color: #c21f2e; }
+  #srv div { background: #fff; border: 2px solid #1b1b1b; border-radius: 12px; padding: 8px 12px; font-size: 14px; font-weight: 600; line-height: 1.6; }
+  #srv b { font-weight: 900; font-size: 16px; } #srv i { font-style: normal; color: #c21f2e; font-weight: 800; float: left; }
+  #srv a { display: block; text-align: center; background: #35cc71; color: #1b1b1b; font-weight: 900; padding: 10px; border: 3px solid #1b1b1b; border-radius: 14px; text-decoration: none; }
+  #closeAds { display: block; margin: 16px auto; background: #e63946; color: #fff; font-family: inherit; font-weight: 900;
+              font-size: 18px; padding: 10px 28px; border: 3px solid #1b1b1b; border-radius: 14px; box-shadow: 0 5px 0 #1b1b1b; cursor: pointer; }
+  #talk { position: fixed; z-index: 6; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: 86vw; padding: 10px 16px; border-radius: 14px;
+          background: rgba(16,22,30,.86); color: #fff; font: 700 16px/1.5 Cairo, sans-serif; text-align: center; direction: rtl; display: none; pointer-events: none; }
+  #talk.me { background: rgba(250,204,60,.95); color: #1b1b1b; }
+  #wallet { position: fixed; z-index: 5; top: 62px; right: 12px; padding: 6px 12px; border-radius: 12px; background: rgba(20,24,32,.85); color: #ffd84a;
+            font: 900 15px Cairo, sans-serif; direction: rtl; }
+  #menu { position: fixed; z-index: 6; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(94vw, 460px); display: none; direction: rtl;
+          background: rgba(16,22,30,.9); border-radius: 16px; padding: 10px; box-sizing: border-box; }
+  #menu h4 { margin: 0 4px 8px; color: #ffd84a; font: 800 14px Cairo, sans-serif; }
+  #menu .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #menu button { border: 0; border-radius: 12px; padding: 9px 8px; background: #f7f3ea; color: #1b1b1b; font: 800 14px Cairo, sans-serif; display: flex;
+                 justify-content: space-between; gap: 6px; align-items: center; touch-action: manipulation; }
+  #menu button b { color: #0f7a3d; font-weight: 900; white-space: nowrap; } #menu button.work b { color: #b45309; }
+  #menu button:active { transform: scale(.97); } #menu button:disabled { opacity: .5; }
+  #fuel { top: 104px; left: 12px; background: rgba(20,24,32,.8); color: #fff; font-weight: 800; font-size: 12px; padding: 5px 8px; border-radius: 10px; display: none; white-space: nowrap; }
+  #fuel i { display: inline-block; width: 40px; height: 9px; border-radius: 5px; background: #444; vertical-align: middle; margin-right: 6px; overflow: hidden; } #fuel i u { display: block; height: 100%; background: #52e08a; }
+  #fuel.low i u { background: #ff5a4a; }
+  #fuelBtn { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 170px; display: none; white-space: nowrap; font: 800 16px Cairo, sans-serif; padding: 9px 22px; border: 3px solid #1b1b1b; border-radius: 14px; box-shadow: 0 5px 0 #1b1b1b; background: #52e08a; color: #1b1b1b; }
+  body.driving #fuelBtn { bottom: 262px; }
+  #luck { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.45); }
+  #luck .box { position: relative; width: 230px; height: 230px; } #luck .w { width: 100%; height: 100%; border-radius: 50%; border: 7px solid #1b1b1b; box-sizing: border-box; position: relative; }
+  #luck .w span { position: absolute; left: 50%; top: 50%; width: 40px; height: 30px; margin: -15px 0 0 -20px; text-align: center; color: #fff; font: 900 22px/30px Cairo, sans-serif; }
+  #luck .box::before { content: ''; position: absolute; z-index: 2; left: 50%; top: -12px; margin-left: -13px; border: 13px solid transparent; border-top: 24px solid #ffd84a; filter: drop-shadow(0 2px 0 #1b1b1b); }
+  #mapBtn { position: fixed; z-index: 5; top: 58px; left: 12px; padding: 5px 14px; border-radius: 12px; border: 2px solid #ffd84a; background: rgba(20,24,32,.85); color: #ffd84a; font: 800 14px Cairo, sans-serif; }
+  body.driving #mapBtn { top: 142px; } body.inshop #mapBtn { display: none; }
+  #map { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  #map .pn { width: min(94vw, 420px); max-height: 94vh; overflow: auto; background: #123c46; border-radius: 18px; padding: 10px 10px 12px; box-sizing: border-box; }
+  #map h3 { margin: 0 0 8px; color: #ffd84a; font: 900 18px Cairo, sans-serif; text-align: center; } #map .x { float: left; border: 0; border-radius: 10px; background: #ffd84a; font: 800 14px Cairo, sans-serif; padding: 3px 12px; }
+  #map .st { position: relative; direction: ltr; background: #e9dcc0; border-radius: 10px; overflow: hidden; }
+  #map .rd { position: absolute; left: 50%; top: 0; bottom: 0; width: 54px; margin-left: -27px; background: #50545b; border-left: 3px solid #f2f2f2; border-right: 3px solid #f2f2f2; box-sizing: border-box; }
+  #map .rd::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed #fff; opacity: .6; }
+  #map .sh { position: absolute; height: 24px; width: calc(50% - 33px); box-sizing: border-box; border-radius: 6px; background: #fff; color: #1b1b1b; font: 700 11px/24px Cairo, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; direction: rtl; }
+  #map .sh.L { left: 3px; } #map .sh.R { right: 3px; } #map .sh.fuel { background: #c8232c; color: #fff; } #map .sh.own { background: #ffd84a; } #map .sh.jobs { background: #0f5c4a; color: #ffd84a; } #map .sh.board { background: #1d4ed8; color: #fff; }
+  #map .mk { position: absolute; z-index: 3; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #1b1b1b; box-sizing: border-box; }
+  #map .mk.me { background: #ffd84a; width: 20px; height: 20px; margin: -10px 0 0 -10px; z-index: 4; box-shadow: 0 0 0 4px rgba(255,216,74,.45); } #map .mk.tx { background: #52e08a; } #map .mk.jb { background: #ff5a4a; } #map .mk.ks { background: #c05cff; }
+  #map .lg { margin-top: 8px; color: #fff; font: 700 12px Cairo, sans-serif; text-align: center; } #map .lg i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #1b1b1b; vertical-align: middle; margin: 0 4px 0 10px; }
+  #wallet small { display: block; font-size: 11px; color: #fff; text-align: right; } #wallet small i { display: inline-block; width: 46px; height: 8px; border-radius: 4px; background: #444; vertical-align: middle; overflow: hidden; margin: 0 4px; } #wallet small i u { display: block; height: 100%; background: #ffb347; } #wallet small.low { color: #ff8a7a; } #wallet small.low i u { background: #ff5a4a; }
+  #job { position: fixed; z-index: 6; top: 124px; right: 12px; max-width: 54vw; padding: 7px 12px; border-radius: 12px; background: rgba(15,90,60,.92); color: #fff; font: 800 13px/1.5 Cairo, sans-serif; display: none; text-align: right; }
+  #job b { color: #ffd84a; }
+  body.driving #hint { display: none !important; }
+  #job.late { background: rgba(160,40,40,.92); }
+  #toast { position: fixed; z-index: 7; top: 225px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 12px; background: #0f7a3d; color: #fff;
+           font: 800 15px Cairo, sans-serif; direction: rtl; display: none; white-space: nowrap; }
+  #toast.bad { background: #b42318; }
+  body.inshop #hint, body.inshop #act { display: none !important; } body.inshop #talk { bottom: 230px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="title" class="hud"><img src="akface.webp" alt="">شارع أبو خالد</div>
+<div id="place" class="hud">بداية الشارع</div>
+<div id="speed" class="hud">٠ كم/س</div>
+<div id="hint" class="hud">اسحب على الشاشة للمشي<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>مهرجان الخريف: جرّب عجلة الحظ · كل من المطاعم لا تجوع</div>
+<button id="act"></button>
+<div id="stick"><div id="knob"></div></div>
+<div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b1b" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#3a3f46" stroke-width="8"/>
+<path d="M10 46 H90 V56 H62 L56 90 H44 L38 56 H10 Z" fill="#2a2e34" stroke="#1b1b1b" stroke-width="2"/><circle cx="50" cy="52" r="11" fill="#444a52" stroke="#1b1b1b" stroke-width="2"/><rect x="47" y="4" width="6" height="9" rx="2" fill="#f2c94c"/></svg></div>
+<div id="pedals"><div id="brake" class="pedal">بريك</div><div id="gas" class="pedal">ريس</div></div>
+
+<div id="talk"></div>
+<div id="wallet">الفلوس: 10 ريال</div>
+<div id="menu"><h4></h4><div class="ops"></div></div>
+<div id="toast"></div> 
+<div id="job"></div>
+<button id="mapBtn">الخارطة</button>
+<div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة شارع أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ</div></div></div>
+<div id="fuel" class="hud"></div>
+<button id="fuelBtn"></button>
+<div id="luck"><div class="box"><div class="w"></div></div></div>
+<div id="ads">
+  <div class="card">
+    <header>
+      <h1>مكتب أبو خالد</h1>
+      <p>للإعلانات: شوف أيش نقدم لك</p>
+    </header>
+    <h2>لوحة الإعلانات</h2>
+    <div id="slots"></div>
+    <h2>خدمات المكتب</h2>
+    <div id="srv"></div>
+    <button id="closeAds">رجوع</button>
+  </div>
+</div>
+
+<div id="loading"><img src="akwave.webp" alt=""><span>شارع أبو خالد…</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script>
+/* =====================================================================
+   إعدادات سهلة التعديل
+   ===================================================================== */
+const OFFICE_NAME = 'مكتب أبو خالد';
+const STREET_NAME = 'شارع أبو خالد';
+
+// المحلات: n الاسم، c لون اللوحة، a لون الكتابة، t نوع الداخل (market رفوف، food مطعم/مقهى، service حلاق/خياط، office مكتب)
+// أول ثمانية هم نفس محلات «مشاوير أبو خالد» بألوانهم
+const SHOPS = [
+  { n: 'مقهى الكرك', c: '#e07a2f', a: '#ffffff', t: 'food' }, { n: 'سوبرماركت', c: '#24a65c', a: '#ffc821', t: 'market' },
+  { n: 'الخياط', c: '#7a4fd0', a: '#ffffff', t: 'service' }, { n: 'المطعم', c: '#d93a34', a: '#ffc821', t: 'food' },
+  { n: 'كراج السيارات', c: '#2f7fc4', a: '#ffffff', t: 'market' }, { n: 'اللبان والعطور', c: '#b8862b', a: '#ffffff', t: 'market' },
+  { n: 'محل الجوالات', c: '#1aa5a0', a: '#ffffff', t: 'market' }, { n: 'مكتب العقارات', c: '#c43a78', a: '#ffc821', t: 'office' },
+  { n: 'بقالة الخير', t: 'market' }, { n: 'مشاكيك الجنوب', t: 'food' }, { n: 'حلاق الشباب', t: 'service' },
+  { n: 'فواكه وجوز الهند', t: 'market' }, { n: 'صيدلية الشفاء', t: 'market' }, { n: 'مخبز التنور', t: 'food' },
+  { n: 'مكتبة النور', t: 'market' }, { n: 'عسل الجبل', t: 'market' }, { n: 'دشاديش وكميم', t: 'market' },
+  { n: 'عصائر الخريف', t: 'food' }, { n: 'حلوى عمانية', t: 'market' }, { n: 'مواد بناء', t: 'market' },
+  { n: 'مشاوي الجبل', t: 'food' }, { n: 'ألعاب الأطفال', t: 'market' }, { n: 'سمك طازج', t: 'market' },
+  { n: 'قهوة المساء', t: 'food' }, { n: 'زينة السيارات', t: 'market' }, { n: 'خضار وفواكه', t: 'market' },
+  { n: 'مغسلة ملابس', t: 'service' }, { n: 'أدوات كهربائية', t: 'market' }, { n: 'ستوديو تصوير', t: 'service' },
+  { n: 'مفروشات البيت', t: 'market' }, { n: 'شاورما الشارع', t: 'food' }, { n: 'نظارات الرؤية', t: 'market' },
+  { n: 'أحذية وشنط', t: 'market' }, { n: 'ورد وهدايا', t: 'market' }, { n: 'آيس كريم', t: 'food' }, { n: 'قرطاسية الطالب', t: 'market' }
+];
+const JOBS_NAME = 'مكتب التوظيف', JOBS_SHOP = { n: JOBS_NAME, c: '#0f5c4a', a: '#ffd84a', t: 'office' };
+const SHOP_KIND = {"الخياط":"tailor","كراج السيارات":"garage","اللبان والعطور":"perfume","محل الجوالات":"phone","مكتب العقارات":"books","حلاق الشباب":"barber","فواكه وجوز الهند":"fruit","صيدلية الشفاء":"pharma","مكتبة النور":"books","عسل الجبل":"honey","دشاديش وكميم":"clothes","حلوى عمانية":"honey","مواد بناء":"hardware","ألعاب الأطفال":"toys","سمك طازج":"fish","زينة السيارات":"garage","خضار وفواكه":"fruit","مغسلة ملابس":"laundry","أدوات كهربائية":"hardware","ستوديو تصوير":"studio","مفروشات البيت":"home","نظارات الرؤية":"optic","ورد وهدايا":"flower","قرطاسية الطالب":"books"};   // نوع رفوف كل محل
+const SW_KEYS = ['barber','tailor','laundry','perfume','phone','optic','fruit','fish','flower','pharma','books','toys','honey','clothes','home','garage','hardware','studio'];
+
+// خدمات المكتب (نفس اللي في «مشاوير أبو خالد») – عدّل الأسعار من هنا
+const INSTA = 'abukhalid.salalah';
+const SERVICES = [
+  { h: 'لكل المحلات' },
+  { n: 'إعلان كرتون', p: 'السعر حسب الإعلان', d: 'أبو خالد يزور محلك في ريل كرتوني، ويحكي عن عرضك بأسلوبه.' },
+  { n: 'محلك في اللعبة', p: 'السعر بالاتفاق', d: 'محل باسمك ولونك في الشارع، واللاعب يدخله ويشوف عرضك.' },
+  { n: 'اللوحة الكبيرة', p: 'السعر بالاتفاق', d: 'اسمك وعرضك على أكبر لوحة في الشارع، قدام كل لاعب.' },
+  { h: 'للأراضي والعقار' },
+  { n: 'تصوير درون', p: '60 ريال', d: 'فيديو جوي لأرضك من فوق، يبيّن الموقع والشوارع والجيران.' },
+  { n: 'بيت ينبني', p: '15 ريال بدل 20', d: 'فيديو يبني بيت على أرضك من الصفر، تصوّر تخيلي للمشتري.' },
+  { n: 'إعلان الأرض', p: '10 ريال بدل 15', d: 'إعلان لأرضك الفاضية بشكلها الحالي.' },
+  { n: 'كرتون للعقار', p: '15 ريال بدل 20', d: 'أبو خالد يعرض أرضك أو بيتك في إعلان كرتوني.' }
+];
+
+// اللوحات الإعلانية على الأعمدة (غيّر النص إذا انباعت المساحة)
+const BILLBOARDS = [
+  { bg: '#ffd23f', fg: '#1b1b1b' }, { bg: '#e63946', fg: '#ffffff' }, { bg: '#1d4ed8', fg: '#ffffff' }, { bg: '#f97316', fg: '#1b1b1b' }, { bg: '#16a34a', fg: '#ffffff' }
+];
+
+// خانات لوحة الإعلانات (في الشارع وداخل المكتب)
+const AD_SLOTS = [
+  { title: 'مساحة ١', note: 'متاحة للإعلان', bg: '#e63946' },
+  { title: 'مساحة ٢', note: 'متاحة للإعلان', bg: '#1d4ed8' },
+  { title: 'مساحة ٣', note: 'متاحة للإعلان', bg: '#16a34a' },
+  { title: 'مساحة ٤', note: 'متاحة للإعلان', bg: '#f97316' },
+  { title: 'مساحة ٥', note: 'متاحة للإعلان', bg: '#7c3aed' },
+  { title: 'مساحة ٦', note: 'متاحة للإعلان', bg: '#0891b2' }
+];
+
+/* =====================================================================
+   ثوابت العالم
+   ===================================================================== */
+const ROAD_HALF = 6, FRONT_X = 10, SLOT = 10, SLOTS_PER_SIDE = 18;
+const STREET_END = -(SLOTS_PER_SIDE * SLOT + 10);     // نهاية الشارع
+const PR = 15, IR = 4.5, RING = 9;                      // الدوّار: نصف القطر، الجزيرة، مسار السيارات
+const ZS = PR - 1, ZE = STREET_END - PR + 1;            // مركز دوّار البداية والنهاية
+const OFFICE_Z = -35, BOARD_Z = -50, FL = 0.24;         // FL = ارتفاع الرصيف وأرضية المحلات
+
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.82;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.2, 1500);
+
+const C = (hex) => new THREE.Color(hex).convertSRGBToLinear();
+scene.fog = new THREE.Fog(C(0xd3cabb), 120, 560);
+
+const hemi = new THREE.HemisphereLight(C(0xcfe4ff), C(0xbfa77a), 0.45);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(C(0xfff0d8), 2.4);
+const SUN_DIR = new THREE.Vector3(-0.55, 1, 0.42).normalize();
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 260 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+/* ---------- خامات (ألوان وصور مرسومة) ---------- */
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+function speckle(g, w, h, n, lo, hi, size) {
+  for (let i = 0; i < n; i++) {
+    const v = lo + Math.random() * (hi - lo) | 0;
+    g.fillStyle = `rgba(${v},${v},${v},${0.25 + Math.random() * 0.5})`;
+    const s = 1 + Math.random() * (size || 2);
+    g.fillRect(Math.random() * w, Math.random() * h, s, s);
+  }
+}
+let AK_IMG = null;   // وجه أبو خالد
+function drawFace(g, x, y, h) { if (AK_IMG) g.drawImage(AK_IMG, x, y, h * AK_IMG.width / AK_IMG.height, h); }
+function fitText(g, text, maxW, size, weight) {
+  do { g.font = `${weight || 900} ${size}px Cairo, sans-serif`; size -= 4; }
+  while (g.measureText(text).width > maxW && size > 12);
+}
+const MATS = {};
+function kummaMat(c1, c2) {
+  const key = 'kumma' + c1 + c2; if (MATS[key]) return MATS[key];
+  const tex = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#f6e3c8'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 64) {
+      g.fillStyle = c1; g.beginPath(); g.moveTo(x + 32, 8); g.lineTo(x + 50, 36); g.lineTo(x + 32, 64); g.lineTo(x + 14, 36); g.fill();
+      g.fillStyle = c2; g.beginPath(); g.moveTo(x, 10); g.lineTo(x + 14, 36); g.lineTo(x, 62); g.lineTo(x - 14, 36); g.fill();
+      g.beginPath(); g.moveTo(x + 64, 10); g.lineTo(x + 78, 36); g.lineTo(x + 64, 62); g.lineTo(x + 50, 36); g.fill();
+      g.fillStyle = '#f6e3c8'; g.beginPath(); g.arc(x + 32, 36, 6, 0, 7); g.fill();
+    }
+    g.fillStyle = c2; g.fillRect(0, 70, w, 7);
+    for (let x = 0; x < w; x += 32) { g.fillStyle = (x / 32) % 2 ? c1 : c2; g.beginPath(); g.moveTo(x + 16, 82); g.lineTo(x + 30, 100); g.lineTo(x + 16, 118); g.lineTo(x + 2, 100); g.fill(); }
+    g.fillStyle = c1; g.fillRect(0, 121, w, 7);
+  });
+  return MATS[key] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide });
+}
+function colorMat(hex, rough, metal, extra) {
+  const key = hex + '|' + rough + '|' + metal + '|' + (extra ? JSON.stringify(extra) : '');
+  return MATS[key] || (MATS[key] = new THREE.MeshStandardMaterial(Object.assign(
+    { color: C(hex), roughness: rough == null ? 0.85 : rough, metalness: metal || 0 }, extra)));
+}
+function glowMat(hex, k) {
+  const key = 'glow' + hex + k;
+  return MATS[key] || (MATS[key] = new THREE.MeshStandardMaterial({ color: C(hex), emissive: C(hex), emissiveIntensity: k, roughness: 0.6 }));
+}
+function texMat(key, tex, opt) {
+  return MATS[key] || (MATS[key] = new THREE.MeshStandardMaterial(Object.assign({ map: tex, roughness: 0.85 }, opt)));
+}
+// لوحة مضيئة (النص يبقى قوي الألوان)
+function signMat(tex) {
+  return new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.55 });
+}
+let T = {};   // الصور المشتركة
+function buildTextures() {
+  T.plaster = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); speckle(g, w, h, 900, 205, 250, 3); });
+  T.asphalt = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#3d3f43'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, 35, 95, 2);
+    g.strokeStyle = 'rgba(20,20,22,.35)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 5; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 50; y += Math.random() * 40; g.lineTo(x, y); } g.stroke(); }
+  });
+  T.paver = canvasTex(256, 256, (g, w, h) => {
+    const cols = ['#c8b79d', '#bca98d', '#d2c3ab', '#b59f84'];
+    for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) {
+      g.fillStyle = cols[(Math.random() * 4) | 0];
+      g.fillRect(c * 64 + (r % 2 ? 32 : 0) + 1, r * 32 + 1, 62, 30);
+    }
+    speckle(g, w, h, 1500, 120, 200, 2);
+  });
+  T.tile = canvasTex(512, 512, (g, w, h) => {
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const v = 232 + Math.random() * 14 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.fillRect(c * 64, r * 64, 64, 64);
+    }
+    g.strokeStyle = '#b9b2a4'; g.lineWidth = 2;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
+  });
+  T.carpet = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#8c1c2c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e0b84c'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
+    g.lineWidth = 3; g.strokeRect(30, 30, w - 60, h - 60);
+    g.fillStyle = '#e0b84c'; for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(56 + i * 36, 56 + k * 36, 6, 0, 7); g.fill(); }
+  });
+  const shelf = (seed) => canvasTex(1024, 512, (g, w, h) => {
+    g.fillStyle = '#efe9dc'; g.fillRect(0, 0, w, h);
+    const pal = ['#e63946', '#f4a261', '#2a9d8f', '#e9c46a', '#264653', '#1d4ed8', '#7c3aed', '#f8fafc', '#16a34a', '#fb7185', '#facc15', '#0ea5e9'];
+    const rows = 5, rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      let x = 6; const base = (r + 1) * rh - 12;
+      while (x < w - 20) {
+        const bw = 22 + Math.random() * 44, bh = rh * (0.45 + Math.random() * 0.38);
+        g.fillStyle = pal[(Math.random() * pal.length + seed) % pal.length | 0]; g.fillRect(x, base - bh, bw, bh);
+        g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x + 4, base - bh * 0.62, bw - 8, bh * 0.26);
+        g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + bw - 3, base - bh, 3, bh);
+        x += bw + 3;
+      }
+      g.fillStyle = '#8b7355'; g.fillRect(0, base, w, 12); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, base + 12, w, 5);
+    }
+  });
+  T.shelves = [shelf(0), shelf(3), shelf(7)];
+  T.menu = canvasTex(1024, 256, (g, w, h) => {
+    g.fillStyle = '#1f2430'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffc821'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#ffc821'; g.font = '900 78px Cairo'; g.fillText('القائمة', w - 170, h / 2);
+    g.fillStyle = '#fff'; g.font = '800 46px Cairo';
+    ['شاي كرك · قهوة', 'مشاكيك · شاورما', 'عصير طازج · ماء'].forEach((s, i) => g.fillText(s, w * 0.36, 58 + i * 72));
+  });
+  T.window = canvasTex(128, 160, (g, w, h) => {
+    g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#5d7d96'); gr.addColorStop(.5, '#27455c'); gr.addColorStop(1, '#16283a');
+    g.fillStyle = gr; g.fillRect(9, 9, w - 18, h - 18);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(20, 9); g.lineTo(60, 9); g.lineTo(20, 90); g.fill();
+    g.fillStyle = '#f3f1ea'; g.fillRect(w / 2 - 3, 9, 6, h - 18); g.fillRect(9, h * .42, w - 18, 5);
+  });
+  T.frond = canvasTex(128, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.lineCap = 'round';
+    for (let y = 16; y < h - 6; y += 7) {
+      const t = y / h, len = 58 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 6;
+      const v = 80 + Math.random() * 60 | 0; g.strokeStyle = `rgb(${v * 0.45 | 0},${v + 40},${v * 0.42 | 0})`; g.lineWidth = 5;
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2 + s * len, y - 20 - Math.random() * 8); g.stroke(); }
+    }
+    g.strokeStyle = '#6a7a2e'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+  });
+  T.bark = canvasTex(64, 128, (g, w, h) => {
+    g.fillStyle = '#8b7a62'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) { g.fillStyle = y % 16 ? '#7a6a52' : '#9a8a70'; g.fillRect(0, y, w, 3); }
+    speckle(g, w, h, 300, 70, 150, 2);
+  }, [2, 5]);
+  T.kummaTop = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#f6e3c8'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 8; i++) { g.save(); g.translate(64, 64); g.rotate(i * Math.PI / 4); g.fillStyle = i % 2 ? '#e88a2a' : '#1f6b4a'; g.beginPath(); g.moveTo(0, -10); g.lineTo(9, -34); g.lineTo(0, -52); g.lineTo(-9, -34); g.fill(); g.restore(); }
+  });
+  T.cloud = canvasTex(256, 128, (g, w, h) => {
+    for (let i = 0; i < 16; i++) {
+      const x = 40 + Math.random() * (w - 80), y = 44 + Math.random() * 44, r = 22 + Math.random() * 30;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+  });
+}
+
+/* ---------- تجميع المجسمات الثابتة (أسرع على الجوال) ---------- */
+const batches = new Map();
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+const _mtx = new THREE.Matrix4(), _pos = new THREE.Vector3(), _quat = new THREE.Quaternion(), _scl = new THREE.Vector3(), _eul = new THREE.Euler();
+function addStatic(geo, material, matrix) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  g.applyMatrix4(matrix);
+  const key = Math.round(matrix.elements[14] / 70);
+  let perMat = batches.get(material); if (!perMat) batches.set(material, perMat = new Map());
+  let b = perMat.get(key); if (!b) perMat.set(key, b = { p: [], n: [], u: [], count: 0 });
+  b.p.push(g.attributes.position.array); b.n.push(g.attributes.normal.array); b.u.push(g.attributes.uv.array);
+  b.count += g.attributes.position.count;
+}
+function compose(x, y, z, ry, rx, rz, sx, sy, sz) {
+  _eul.set(rx || 0, ry || 0, rz || 0); _quat.setFromEuler(_eul);
+  return _mtx.compose(_pos.set(x, y, z), _quat, _scl.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz));
+}
+function sbox(material, w, h, d, x, y, z, ry, rx, rz) { addStatic(UNIT_BOX, material, compose(x, y, z, ry, rx, rz, w, h, d)); }
+function sgeo(material, geo, x, y, z, ry, rx, rz) { addStatic(geo, material, compose(x, y, z, ry, rx, rz)); }
+function scyl(material, rt, rb, h, x, y, z, seg) { sgeo(material, new THREE.CylinderGeometry(rt, rb, h, seg || 12), x, y, z); }
+function splane(material, w, h, x, y, z, ry, rx) { sgeo(material, new THREE.PlaneGeometry(w, h), x, y, z, ry, rx); }
+function bakeGroup(group) {
+  group.updateMatrixWorld(true);
+  group.traverse(m => { if (m.isMesh) addStatic(m.geometry, m.material, m.matrixWorld); });
+}
+function flushStatic() {
+  const cat = (arrs, n) => { const out = new Float32Array(n); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
+  batches.forEach((perMat, material) => perMat.forEach(b => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(cat(b.p, b.count * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(cat(b.n, b.count * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(cat(b.u, b.count * 2), 2));
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, material);
+    m.castShadow = !material.transparent && !material.userData.noShadow; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    scene.add(m);
+  }));
+  batches.clear();
+}
+
+/* ---------- مناطق المشي ---------- */
+const rooms = [];      // داخل المباني
+const doors = [];      // فتحات الأبواب
+const blocks = [];     // أثاث [x0,x1,z0,z1]
+const posts = [];      // أعمدة ونخيل [x,z,r]
+const places = [];     // أسماء الواجهات
+const vehicles = [];
+const inRect = (r, x, z, m) => x >= r.x0 + m && x <= r.x1 - m && z >= r.z0 + m && z <= r.z1 - m;
+function roomAt(x, z) { for (const r of rooms) if (inRect(r, x, z, 0)) return r; return null; }
+function inOpenArea(x, z, m) {
+  if (Math.abs(x) <= FRONT_X - m && z <= 0 && z >= STREET_END) return true;
+  const ds = Math.hypot(x, z - ZS), de = Math.hypot(x, z - ZE);
+  return (ds <= PR - m && ds >= IR + m) || (de <= PR - m && de >= IR + m);
+}
+function walkable(x, z) {
+  let ok = inOpenArea(x, z, 0.35);
+  if (!ok) for (const d of doors) if (inRect(d, x, z, 0)) { ok = true; break; }
+  if (!ok) for (const r of rooms) if (inRect(r, x, z, 0.3)) { ok = true; break; }
+  if (!ok) return false;
+  for (const b of blocks) if (x > b[0] - 0.28 && x < b[1] + 0.28 && z > b[2] - 0.28 && z < b[3] + 0.28) return false;
+  for (const p of posts) if ((x - p[0]) ** 2 + (z - p[1]) ** 2 < (p[2] + 0.28) ** 2) return false;
+  return true;
+}
+function camFree(x, z) {
+  if (z > 0 || z < STREET_END) return true;
+  if (Math.abs(x) <= FRONT_X - 0.25) return true;
+  for (const d of doors) if (inRect(d, x, z, -0.15)) return true;
+  for (const r of rooms) if (inRect(r, x, z, 0.12)) return true;
+  return false;
+}
+function carCircles(v, x, z, th) {
+  const fx = -Math.sin(th), fz = -Math.cos(th), k = v.half - 0.95;
+  return [x + fx * k, z + fz * k, x - fx * k, z - fz * k];
+}
+function insideAnyCar(x, z, pad) {            // مستطيل السيارة كامل (عشان أبو خالد ما يدخل في جنبها)
+  for (const v of vehicles) {
+    const dx = x - v.x, dz = z - v.z; if (dx * dx + dz * dz > 25) continue;
+    const s = Math.sin(v.th), c = Math.cos(v.th), lz = dx * s + dz * c, lx = dx * c - dz * s;
+    if (Math.abs(lz) < v.half + 0.22 + pad && Math.abs(lx) < CARS[v.type].W / 2 + 0.22 + pad) return v;
+  }
+  return null;
+}
+function driveArea(x, z) {
+  const ds = Math.hypot(x, z - ZS), de = Math.hypot(x, z - ZE);
+  if (ds < IR + 1.15 || de < IR + 1.15) return false;
+  if (ds < PR - 1 || de < PR - 1) return true;
+  return Math.abs(x) <= ROAD_HALF - 0.85 && z <= ZS && z >= ZE;
+}
+function canDrive(v, x, z, th) {
+  const c = carCircles(v, x, z, th);
+  if (!driveArea(c[0], c[1]) || !driveArea(c[2], c[3])) return false;
+  for (const o of vehicles) {
+    if (o === v) continue;
+    if (Math.abs(o.z - z) > 8 || Math.abs(o.x - x) > 8) continue;
+    const d = carCircles(o, o.x, o.z, o.th);
+    for (let i = 0; i < 4; i += 2) for (let k = 0; k < 4; k += 2)
+      if ((c[i] - d[k]) ** 2 + (c[i + 1] - d[k + 1]) ** 2 < 3.7) return false;
+  }
+  return true;
+}
+
+/* ---------- السماء والجبال ---------- */
+let skyDome;
+function buildSky() {
+  const tex = canvasTex(8, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#3f7fca'); gr.addColorStop(0.3, '#5f9ad3'); gr.addColorStop(0.47, '#b9cbd6'); gr.addColorStop(0.5, '#d8cdbb');
+    gr.addColorStop(0.52, '#c9bb97'); gr.addColorStop(1, '#a8946c');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const geo = new THREE.SphereGeometry(900, 32, 20);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false });
+  skyDome = new THREE.Mesh(geo, mat); skyDome.renderOrder = -10; scene.add(skyDome);
+  // إضاءة محيطة من السماء (تعطي انعكاسات على السيارات والزجاج)
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  es.add(new THREE.Mesh(geo, mat));
+  scene.environment = pm.fromScene(es, 0.03, 1, 2000).texture; pm.dispose();
+  // شمس وغيوم
+  const sunTex = canvasTex(128, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(.18, 'rgba(255,250,220,.95)'); gr.addColorStop(.4, 'rgba(255,240,200,.25)'); gr.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false, transparent: true, toneMapped: false }));
+  sp.scale.set(190, 190, 1); sp.position.copy(SUN_DIR).multiplyScalar(820); skyDome.add(sp);
+  if (IMG.sky) {                                   // بانوراما حقيقية: سماء وجبال ظفار
+    const t = new THREE.Texture(IMG.sky); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(2, 1); t.needsUpdate = true;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(860, 860, 520, 64, 1, true),
+      new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, toneMapped: false }));
+    cyl.position.y = 236; cyl.renderOrder = -9; skyDome.add(cyl);
+  }
+}
+function buildTerrain() {
+  const mid = (ZS + ZE) / 2, g = new THREE.PlaneGeometry(1300, 1400, 100, 108);
+  g.rotateX(-Math.PI / 2); g.translate(0, 0, mid);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3);
+  const sand = C(0xa8935f), grass = C(0x6f9148), hill = C(0x4d8a44), rock = C(0x73805a), tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const dx = Math.max(0, Math.abs(x) - 60), dz = Math.max(0, z - (ZS + 70), (ZE - 70) - z);
+    let k = Math.min(1, Math.hypot(dx, dz) / 150); k = k * k * (3 - 2 * k);
+    const n = 0.5 + 0.5 * Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017) + 0.35 * Math.sin(x * 0.05 + z * 0.043) + 0.2 * Math.sin(x * 0.11 - z * 0.09);
+    const hgt = k * (9 + 12 * Math.max(0, n));
+    p.setY(i, hgt - 0.08);
+    const patch = 0.5 + 0.5 * Math.sin(x * 0.09) * Math.sin(z * 0.07 + 1);
+    tmp.copy(sand).lerp(grass, patch * 0.7).lerp(hill, Math.min(1, k * 1.6)).lerp(rock, Math.max(0, Math.min(1, (hgt - 48) / 30)));
+    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  m.receiveShadow = true; scene.add(m);
+}
+
+/* ---------- الشارع والدوّارات ---------- */
+function buildRoad() {
+  const len = ZS - ZE, mid = (ZS + ZE) / 2, y = 0.012;
+  const aTex = T.asphalt.clone(); aTex.needsUpdate = true; aTex.repeat.set(9, len / 1.6);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF * 2, len), new THREE.MeshStandardMaterial({ map: aTex, roughness: 0.92, color: 0xb9b9b9 }));
+  road.rotation.x = -Math.PI / 2; road.position.set(0, y, mid); road.receiveShadow = true; scene.add(road);
+  const pTex = T.asphalt.clone(); pTex.needsUpdate = true; pTex.repeat.set(28, 28);
+  const pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.95 });
+  const grassM = colorMat(0x5f9648, 1), curbM = colorMat(0xb9b6ad, 0.9), white = colorMat(0xe9e9e4, 0.8), yellow = colorMat(0xe8b90f, 0.8);
+  for (const zc of [ZS, ZE]) {
+    const c = new THREE.Mesh(new THREE.CircleGeometry(PR, 56), pMat); c.rotation.x = -Math.PI / 2; c.position.set(0, 0.004, zc); c.receiveShadow = true; scene.add(c);
+    sgeo(curbM, new THREE.CylinderGeometry(IR, IR + 0.1, 0.36, 40), 0, 0.18, zc);
+    sgeo(grassM, new THREE.CylinderGeometry(IR - 0.3, IR - 0.3, 0.04, 40), 0, 0.37, zc);
+    const ring = new THREE.RingGeometry(PR - 0.1, PR + 0.35, 56); ring.rotateX(-Math.PI / 2); sgeo(curbM, ring, 0, 0.03, zc);
+    const line = new THREE.RingGeometry(IR + 0.5, IR + 0.65, 48); line.rotateX(-Math.PI / 2); sgeo(white, line, 0, 0.022, zc);
+    posts.push([0, zc, IR - 0.3]);
+  }
+  // أرصفة
+  const sLen = -STREET_END, sMid = STREET_END / 2;
+  const sTex = T.paver.clone(); sTex.needsUpdate = true; sTex.repeat.set(2.5, sLen / 1.6);
+  const sMat = new THREE.MeshStandardMaterial({ map: sTex, roughness: 0.9 });
+  for (const s of [-1, 1]) {
+    const walk = new THREE.Mesh(new THREE.BoxGeometry(FRONT_X - ROAD_HALF, FL, sLen), sMat);
+    walk.position.set(s * (ROAD_HALF + FRONT_X) / 2, FL / 2 - 0.005, sMid); walk.receiveShadow = true; scene.add(walk);
+    sbox(curbM, 0.22, FL + 0.02, sLen, s * (ROAD_HALF + 0.1), FL / 2, sMid);
+    sbox(yellow, 0.14, 0.012, sLen, s * (ROAD_HALF - 0.2), 0.02, sMid);
+    for (let z = -6; z > STREET_END + 4; z -= 6) sbox(white, 2.1, 0.012, 0.12, s * (ROAD_HALF - 1.35), 0.02, z);   // مواقف
+  }
+  for (let z = -2; z > STREET_END + 2; z -= 8) sbox(white, 0.16, 0.012, 3.2, 0, 0.02, z);                           // خط متقطع
+  for (const zz of [-24, -95, -165]) for (let x = -5.4; x <= 5.4; x += 1.2) sbox(white, 0.6, 0.014, 3.4, x, 0.021, zz); // خطوط مشاة
+}
+
+/* ---------- الشخصيات والسيارات: صور حقيقية (لوحات تواجه الكاميرا) ---------- */
+const IMG = {};
+const SPR = {"cars":[[[6,207,276,301],[294,199,405,309],[711,213,585,295],[1308,211,386,297],[1706,214,255,294]],[[6,739,285,281],[303,746,395,274],[710,777,563,243],[1285,757,411,263],[1708,758,264,262]],[[6,1297,293,235],[311,1294,414,238],[737,1334,566,198],[1315,1304,402,228],[1729,1306,281,226]],[[6,1772,287,272],[305,1772,398,272],[715,1787,645,257],[1372,1774,380,270],[1764,1782,269,262]]],"cars2":[[[6,270,313,238],[331,266,407,242],[750,305,574,203],[1336,284,395,224],[1743,273,291,235]],[[6,756,310,264],[328,750,429,270],[769,791,546,229],[1327,759,383,261],[1722,751,279,269]],[[6,1257,290,275],[308,1243,407,289],[727,1279,556,253],[1295,1253,407,279],[1714,1261,275,271]],[[6,1818,299,226],[317,1824,391,220],[720,1851,580,193],[1312,1826,401,218],[1725,1822,273,222]]],"ak":[[[6,94,490,926],[508,90,484,930],[1004,102,434,918],[1450,91,488,929]]],"npc":[[[6,8,172,500],[190,19,173,489],[375,13,162,495],[549,17,174,491]],[[6,552,160,468],[178,565,181,455],[371,558,161,462],[544,569,167,451]]]};
+const CARS = [   // نفس ترتيب الصفوف في cars.webp
+  { n: 'لاند كروزر شاص', L: 4.9, W: 1.8 }, { n: 'لاند كروزر', L: 4.98, W: 1.98 }, { n: 'لكزس ES', L: 4.97, W: 1.86 }, { n: 'هايلكس', L: 5.3, W: 1.85 },
+  { n: 'النترا', L: 4.62, W: 1.8 }, { n: 'لكزس LX', L: 5.1, W: 1.99 }, { n: 'باترول', L: 5.3, W: 2.0 }, { n: 'كامري', L: 4.88, W: 1.84 }   // الصفوف في cars2.webp
+];
+const FW = [[1.004,1.0],[1.037,1.0],[1.021,1.004],[1.051,1.0],[1.061,1.0],[1.026,1.0],[1.018,1.0],[1.068,1.0]];   // عرض صورة القدّام/الورا مع المرايات
+const WHEELS = [[[0.1444,0.1597,0.0552],[0.7427,0.1508,0.0521]],[[0.1687,0.1903,0.0562],[0.7655,0.1903,0.0562]],[[0.1767,0.2247,0.0538],[0.7933,0.2247,0.0538]],[[0.1674,0.2036,0.0557],[0.769,0.207,0.0567]],[[0.1672,0.2064,0.0499],[0.7953,0.2064,0.0499]],[[0.1603,0.1677,0.0562],[0.7555,0.1639,0.0548]],[[0.1601,0.1553,0.0565],[0.7797,0.1587,0.0578]],[[0.1767,0.2441,0.0557],[0.7836,0.2441,0.0557]]];   // [x, y, r] من عرض صورة الجنب
+CARS.forEach((c, i) => { c.wh = WHEELS[i]; c.atlas = i < 4 ? 'cars' : 'cars2'; c.fr = SPR[c.atlas][i % 4]; c.ppm = c.fr[2][2] / c.L; });
+const ATLAS = { cars: [2048, 2048], cars2: [2048, 2048], akback: [2048, 1024], people: [1024, 1024] };
+const sprMats = {};
+function sprMaterial(key) {
+  if (sprMats[key]) return sprMats[key];
+  let img = IMG[key]; if (!img) { img = document.createElement('canvas'); img.width = img.height = 2; }
+  const t = new THREE.Texture(img); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true;
+  return sprMats[key] = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false, color: 0xe9e9e9 });
+}
+function makeSprite(key) {
+  const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
+  const m = new THREE.Mesh(g, sprMaterial(key)); m.userData.key = key; m.userData.f = -1; return m;
+}
+function setFrame(m, r, ppm, mirror) {
+  const k = r[0] + r[1] * 4096 + (mirror ? 0.5 : 0); if (m.userData.f === k) return; m.userData.f = k;
+  const A = ATLAS[m.userData.key], uv = m.geometry.attributes.uv;
+  let u0 = (r[0] + 0.5) / A[0], u1 = (r[0] + r[2] - 0.5) / A[0]; if (mirror) { const t = u0; u0 = u1; u1 = t; }
+  const v1 = 1 - (r[1] + 0.5) / A[1], v0 = 1 - (r[1] + r[3] - 0.5) / A[1];
+  uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0); uv.needsUpdate = true;
+  m.scale.set(r[2] / ppm, r[3] / ppm, 1);
+}
+let blobMat;
+function blob(w, l) {     // ظل ناعم تحت الشخصية أو السيارة
+  if (!blobMat) {
+    const tex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+    blobMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.6, toneMapped: false, color: 0x000000 });
+  }
+  const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, blobMat); m.scale.set(w, 1, l); return m;
+}
+const AK_PPM = SPR.ak[0][0][3] / 1.72, NPC_PPM = [SPR.npc[0][0][3] / 1.76, SPR.npc[1][0][3] / 1.76];
+const npcs = [];
+function makePersonSprite(key) {
+  const g = new THREE.Group(), s = makeSprite(key), b = blob(0.95, 0.6); b.position.y = 0.025; g.add(b); g.add(s);
+  g.userData = { s, phase: 0 }; scene.add(g); return g;
+}
+function staticPerson(x, y, z, faceX, faceZ, i) {
+  const g = makePersonSprite('people'); g.position.set(x, y, z);
+  npcs.push({ g, s: g.userData.s, x, z, fx: faceX, fz: faceZ, t: ((i % 4) + 4) % 4 });
+}
+// كل لوحة تلف باتجاه الكاميرا، ونختار الصورة اللي تناسب زاوية النظر
+const viewOf = (a) => a < 0.66 ? 0 : a < 1.12 ? 1 : a < 2.02 ? 2 : a < 2.48 ? 3 : 4;   // قدّام وورا لهم مجال أوسع عشان السيارة تبان سيدة
+let sprT = 0;
+function updateSprites() {
+  const now = performance.now(), sdt = Math.min(0.1, (now - (sprT || now)) / 1000); sprT = now;
+  const cx = camPos.x, cz = camPos.z;
+  player.userData.s.rotation.y = Math.atan2(cx - state.x, cz - state.z);
+  for (const m of palms) m.rotation.y = Math.atan2(cx - m.position.x, cz - m.position.z);
+  for (const n of npcs) {
+    const dx = cx - n.x, dz = cz - n.z, front = n.fx * dx + n.fz * dz > 0 ? 0 : 1;
+    setFrame(n.s, SPR.npc[front][n.t], NPC_PPM[front], false); n.s.rotation.y = Math.atan2(dx, dz);
+  }
+  for (const v of vehicles) {
+    v.spin += (v.speed || 0) * sdt / v.R;
+    v.g.position.set(v.x, 0, v.z); v.body.rotation.y = v.th; v.b.rotation.y = v.th;
+    for (const m of v.wh) m.rotation.x = -v.spin;
+  }
+}
+
+/* ---------- نخلة جوز الهند ---------- */
+const palms = []; let palmMat, palmDepth;
+function palm(x, z, scale) {
+  if (!palmMat) {
+    const t = new THREE.Texture(IMG.palm || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true;
+    palmMat = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, toneMapped: false, color: 0xd2d2d2 });
+    palmDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.45, side: THREE.DoubleSide });
+  }
+  const k = scale || 1, h = 9.4 * k, wd = h * 557 / 1024, flip = ((Math.round(x * 7 + z * 3) % 2) + 2) % 2 ? -1 : 1;
+  const g = new THREE.PlaneGeometry(1, 1); g.translate(0.5 - 0.407, 0.5, 0);
+  const m = new THREE.Mesh(g, palmMat); m.customDepthMaterial = palmDepth; m.castShadow = true;
+  m.scale.set(wd * flip, h, 1); m.position.set(x, FL - 0.05, z); scene.add(m); palms.push(m);
+  posts.push([x, z, 0.24]);
+}
+
+/* ---------- مبنى حديث: واجهة زجاج كاملة، مظلة مسطحة، لوحة مضيئة ---------- */
+const WALLS = [0xf3f1ec, 0xe7e3da, 0xdde2e6, 0xefe8da, 0xd6d3cc, 0xe9edf0];
+const ACCENTS = ['#c2410c', '#15803d', '#6d28d9', '#b91c1c', '#1d4ed8', '#a16207', '#0f766e', '#be185d'];
+const wallMat = (hex) => colorMat(hex, 0.92);
+function frontRot(u) { return u > 0 ? -Math.PI / 2 : Math.PI / 2; }
+function buildBuilding(o) {
+  const u = o.side, FX = FRONT_X, t = 0.25, w = o.w, d = o.d, GH = 4.8, H = GH + (o.floors - 1) * 3.4, zc = o.zc;
+  const xc = u * (FX + d / 2), xf = u * (FX + t / 2), wm = wallMat(o.wall), acc = colorMat(parseInt(o.accent.slice(1), 16), 0.45, 0.1);
+  const FRAME = colorMat(0x1d2024, 0.35, 0.7), GLASS = MATS.glass, dw = o.doorW, gTop = 3.1, base = 0.42;
+  sbox(wm, t, H, w, u * (FX + d - t / 2), H / 2, zc);
+  sbox(wm, d, H, t, xc, H / 2, zc - w / 2 + t / 2); sbox(wm, d, H, t, xc, H / 2, zc + w / 2 - t / 2);
+  sbox(wm, t, H - gTop, w, xf, (H + gTop) / 2, zc);
+  for (const s of [-1, 1]) {
+    sbox(FRAME, t + 0.04, gTop, 0.3, xf, gTop / 2, zc + s * (w / 2 - 0.15));
+    sbox(FRAME, t + 0.06, gTop, 0.1, xf, gTop / 2, zc + s * (dw / 2 + 0.05));
+    const a = dw / 2 + 0.1, b = w / 2 - 0.3, len = b - a, mid = zc + s * (a + b) / 2, nm = Math.max(1, Math.round(len / 2.1));
+    sbox(FRAME, t + 0.04, base, len, xf, base / 2, mid);
+    sbox(GLASS, 0.04, gTop - base, len, xf, (gTop + base) / 2, mid);
+    sbox(FRAME, t + 0.06, 0.08, len, xf, gTop - 0.04, mid);
+    for (let m = 1; m < nm; m++) sbox(FRAME, t + 0.06, gTop - base, 0.05, xf, (gTop + base) / 2, zc + s * (a + len * m / nm));
+    const leaf = dw / 2 - 0.05;                                         // باب زجاج مفتوح للداخل
+    sbox(GLASS, leaf, 2.5, 0.04, u * (FX + t + leaf / 2), FL + 1.25, zc + s * (dw / 2 - 0.03));
+    sbox(FRAME, 0.05, 2.5, 0.06, u * (FX + t + leaf), FL + 1.25, zc + s * (dw / 2 - 0.03));
+    sbox(colorMat(0xd9dde2, 0.2, 0.95), 0.04, 0.9, 0.04, u * (FX + t + leaf - 0.12), FL + 1.2, zc + s * (dw / 2 - 0.09));   // مقبض ستيل
+  }
+  sbox(FRAME, t + 0.06, gTop - 2.8, dw, xf, (gTop + 2.8) / 2, zc);
+  // أرضية وسقف وإنارة
+  sbox(o.floorMat || texMat('tile', T.tile, { roughness: 0.35 }), d - 0.1, FL, w - 0.1, xc, FL / 2, zc);
+  sbox(colorMat(0xf4f2ec, 0.95), d - 2 * t, 0.12, w - 2 * t, xc, 3.46, zc);
+  const lightM = glowMat(0xfff6df, 1.6);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) sbox(lightM, 1.3, 0.05, 0.55, xc + a * d * 0.22, 3.385, zc + b * w * 0.24);
+  sbox(colorMat(0x8f8b82, 1), d - 2 * t, 0.2, w - 2 * t, xc, H - 0.6, zc);            // سطح
+  sbox(FRAME, 0.36, 0.14, w, u * (FX + 0.02), H + 0.07, zc);                          // حافة السطح
+  sbox(colorMat(o.fascia == null ? 0x1d2024 : o.fascia, 0.4, 0.2), 0.12, GH - gTop - 0.1, w - 0.06, u * (FX - 0.06), (GH + gTop) / 2, zc);   // خلفية اللوحة
+  if (o.awning !== false) {                                                          // مظلة مسطحة وتحتها إضاءة
+    sbox(FRAME, 1.1, 0.12, w - 0.1, u * (FX - 0.55), GH - 0.02, zc);
+    sbox(glowMat(0xfff1d0, 1.3), 0.08, 0.03, w - 1, u * (FX - 0.75), GH - 0.1, zc);
+    sbox(acc, 0.04, 0.12, w - 0.1, u * (FX - 1.11), GH - 0.02, zc);
+  }
+  // الأدوار العلوية: واجهة مصوّرة (شبابيك حقيقية)
+  if (o.floors > 1) {
+    const kind = o.fac == null ? (o.idx % 3 === 1 ? 1 : 0) : o.fac, key = 'fac' + kind + '_' + o.wall;
+    const fm = MATS[key] || (MATS[key] = new THREE.MeshStandardMaterial({ map: T.fac[kind], color: C(o.wall).lerp(new THREE.Color(1, 1, 1), 0.35), roughness: 0.7, metalness: 0.05 }));
+    const n = Math.max(2, Math.round(w / 3.4)), hh = H - GH, g = new THREE.PlaneGeometry(w, hh), uv = g.attributes.uv;
+    const vb = o.floors === 2 ? 0.5 : 0;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * n / 3, vb + uv.getY(k) * (1 - vb));
+    sgeo(fm, g, u * (FX - 0.03), GH + hh / 2, zc, frontRot(u));
+    sbox(FRAME, 0.3, 0.1, w, u * (FX - 0.02), GH + 0.05, zc);
+  }
+  if (o.floors > 1 && o.idx % 2 === 0) sbox(acc, 0.18, H - GH - 0.4, 0.4, u * (FX - 0.09), (H + GH) / 2 + 0.05, zc + (o.idx % 4 ? 1 : -1) * (w / 2 - 0.35));   // شريط ملوّن
+  if (o.idx % 2 === 0) for (const k of [0, 1.5]) sbox(colorMat(0xcfd2d4, 0.6, 0.3), 1.1, 0.85, 0.9, xc + u * 1.5, H - 0.1, zc + 1.2 + k);   // مكيفات السطح
+  const b = { u, zc, w, d, H, t, name: o.name };
+  rooms.push({ x0: Math.min(u * (FX + t), u * (FX + d - t)), x1: Math.max(u * (FX + t), u * (FX + d - t)), z0: zc - w / 2 + t, z1: zc + w / 2 - t, name: o.name, b });
+  doors.push({ x0: Math.min(u * (FX - 0.6), u * (FX + t + 0.5)), x1: Math.max(u * (FX - 0.6), u * (FX + t + 0.5)), z0: zc - dw / 2 + 0.32, z1: zc + dw / 2 - 0.32 });
+  return b;
+}
+const wx = (b, dx) => b.u * (FRONT_X + dx);
+function fbox(b, m, sx, h, sz, dx, y, dz) { sbox(m, sx, h, sz, wx(b, dx), y, b.zc + dz); }
+function block(b, dx0, dx1, dz0, dz1) { const a = wx(b, dx0), c = wx(b, dx1); blocks.push([Math.min(a, c), Math.max(a, c), b.zc + dz0, b.zc + dz1]); }
+function wallPlane(b, m, w, h, where, y, along) {   // where: back | zneg | zpos
+  if (where === 'back') splane(m, w, h, wx(b, b.d - b.t - 0.03), y, b.zc + (along || 0), frontRot(b.u));
+  else if (where === 'zneg') splane(m, w, h, wx(b, along), y, b.zc - b.w / 2 + b.t + 0.03, 0);
+  else splane(m, w, h, wx(b, along), y, b.zc + b.w / 2 - b.t - 0.03, Math.PI);
+}
+function chair(b, dx, dz, m) { fbox(b, m, 0.42, 0.06, 0.42, dx, FL + 0.46, dz); fbox(b, m, 0.42, 0.5, 0.05, dx, FL + 0.72, dz + (dz > 0 ? 0.2 : -0.2)); fbox(b, colorMat(0x33363a, 0.5, 0.6), 0.05, 0.46, 0.05, dx, FL + 0.23, dz); }
+
+function furnishShop(b, type, idx, sk) {
+  const plain = type === 'service' && sk && sk !== 'barber';      // خياط، مغسلة، ستوديو: رفوف وكاونتر بدون كراسي حلاقة
+  if (plain) type = 'market';
+  const hw = b.w / 2, wood = colorMat(0x7b5a3c, 0.7), dark = colorMat(0x2b2f36, 0.5, 0.4), top = colorMat(0xe8e2d6, 0.35);
+  const kind = type === 'market' ? 0 : 1, sw = sk && T.sw[sk], shelfM = (i, rep) => { const r = sw ? Math.round((rep || 1) * 2.7) : (rep || 1), k = 'shelf' + (sw ? sk : kind) + 'r' + r; if (!MATS[k]) { const tx = (sw || T.shelves[kind]).clone(); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(r, 1); tx.needsUpdate = true; texMat(k, tx, { roughness: 0.7 }); } return MATS[k]; };
+  if (type === 'market') {
+    wallPlane(b, shelfM(idx, 1.5), b.w - 1.2, 2.7, 'back', FL + 1.45);
+    wallPlane(b, shelfM(idx + 1), b.d - 4.2, 2.7, 'zpos', FL + 1.45, b.d / 2 + 1.5);
+    wallPlane(b, shelfM(idx + 2), b.d - 4.2, 2.7, 'zneg', FL + 1.45, b.d / 2 + 1.5);
+    if (!plain) for (const s of [-1, 1]) {                                   // رفوف الوسط
+      fbox(b, colorMat(0xdedad0, 0.6), 3.6, 1.5, 0.7, 5.4, FL + 0.75, s * 1.75);
+      splane(shelfM(idx + (s > 0 ? 1 : 2)), 3.6, 1.45, wx(b, 5.4), FL + 0.76, b.zc + s * 1.75 + 0.36, 0);
+      splane(shelfM(idx), 3.6, 1.45, wx(b, 5.4), FL + 0.76, b.zc + s * 1.75 - 0.36, Math.PI);
+      block(b, 3.6, 7.2, s * 1.75 - 0.35, s * 1.75 + 0.35);
+    }
+    fbox(b, wood, 2.0, 1.0, 0.7, 2.0, FL + 0.5, -(hw - 1.75)); fbox(b, top, 2.1, 0.05, 0.8, 2.0, FL + 1.02, -(hw - 1.75));
+    fbox(b, dark, 0.4, 0.3, 0.4, 2.3, FL + 1.2, -(hw - 1.75));   // كاشير
+    staticPerson(wx(b, 2.0), FL, b.zc - (hw - 0.85), 0, 1, idx);
+    block(b, 1.0, 3.0, -hw, -(hw - 2.1));
+  } else if (type === 'office') {
+    fbox(b, texMat('carpet', T.carpet, { roughness: 0.95 }), 4.5, 0.02, 5, 3.6, FL + 0.012, 0);
+    fbox(b, wood, 0.9, 1.0, 3.6, b.d - 2.4, FL + 0.5, 0); fbox(b, dark, 1.0, 0.05, 3.8, b.d - 2.4, FL + 1.03, 0);
+    staticPerson(wx(b, b.d - 1.3), FL, b.zc, -b.u, 0, idx); block(b, b.d - 3.0, b.d, -2.1, 2.1);
+    wallPlane(b, shelfM(idx, 1.5), b.w - 3, 2.2, 'back', FL + 1.6);
+    for (const s of [-1, 1]) { fbox(b, colorMat(0x8c1c2c, 0.85), 4.5, 0.45, 0.8, 4.2, FL + 0.23, s * (hw - 0.7)); fbox(b, colorMat(0x8c1c2c, 0.85), 4.5, 0.5, 0.2, 4.2, FL + 0.7, s * (hw - 0.4)); }
+    block(b, 1.9, 6.5, hw - 1.15, hw); block(b, 1.9, 6.5, -hw, -(hw - 1.15));
+  } else if (type === 'food') {
+    fbox(b, wood, 0.8, 1.05, b.w - 2.6, b.d - 2.3, FL + 0.52, 0); fbox(b, top, 0.9, 0.05, b.w - 2.5, b.d - 2.3, FL + 1.07, 0);
+    fbox(b, colorMat(0xc9ccd0, 0.3, 0.8), 0.6, 0.5, 1.2, b.d - 2.3, FL + 1.35, 1.6);     // واجهة عرض
+    wallPlane(b, texMat('menu', T.menu, { roughness: 0.6, emissive: 0xffffff, emissiveMap: T.menu, emissiveIntensity: 0.3 }), b.w - 2.2, (b.w - 2.2) / 4, 'back', FL + 2.3);
+    staticPerson(wx(b, b.d - 1.3), FL, b.zc - 1, -b.u, 0, idx);
+    block(b, b.d - 2.8, b.d, -hw, hw);
+    const seat = colorMat([0xb23a48, 0x1f6f8b, 0x2f7d4f][idx % 3], 0.7);
+    for (const dx of [2.3, 4.7]) for (const s of [-1, 1]) {
+      const dz = s * 2.7;
+      scyl(top, 0.55, 0.55, 0.05, wx(b, dx), FL + 0.76, b.zc + dz, 18); scyl(dark, 0.05, 0.05, 0.74, wx(b, dx), FL + 0.37, b.zc + dz, 8); scyl(dark, 0.3, 0.3, 0.03, wx(b, dx), FL + 0.015, b.zc + dz, 12);
+      chair(b, dx, dz + 0.8, seat); chair(b, dx, dz - 0.8, seat);
+      block(b, dx - 0.5, dx + 0.5, dz - 0.95, dz + 0.95);
+    }
+  } else {
+    const mirror = colorMat(0xe6eef2, 0.03, 1), leather = colorMat(0x26282c, 0.45);
+    fbox(b, wood, 6.4, 0.1, 0.45, 4.6, FL + 0.9, -(hw - 0.5));
+    for (const dx of [2.4, 4.6, 6.8]) {
+      splane(mirror, 1.2, 1.5, wx(b, dx), FL + 1.9, b.zc - hw + b.t + 0.03, 0);
+      fbox(b, leather, 0.6, 0.12, 0.6, dx, FL + 0.6, -(hw - 1.5)); fbox(b, leather, 0.6, 0.7, 0.1, dx, FL + 0.95, -(hw - 1.5) + 0.3);
+      scyl(colorMat(0xc9ccd0, 0.2, 0.9), 0.07, 0.07, 0.55, wx(b, dx), FL + 0.28, b.zc - (hw - 1.5), 8); scyl(colorMat(0xc9ccd0, 0.2, 0.9), 0.3, 0.3, 0.04, wx(b, dx), FL + 0.02, b.zc - (hw - 1.5), 14);
+      block(b, dx - 0.35, dx + 0.35, -(hw - 1.15), -(hw - 1.85));
+    }
+    block(b, 1.3, 7.9, -hw, -(hw - 0.75));
+    const cans = [0x1f2937, 0xd92d20, 0x2563eb, 0xf5f5f4, 0x111827, 0x15803d].map(c => colorMat(c, 0.35, 0.3)), steel = colorMat(0xc9ccd0, 0.2, 0.9);
+    for (const dx of [2.4, 4.6, 6.8]) {                                   // أدوات الحلاقة قدام كل مراية
+      for (let q = 0; q < 5; q++) scyl(cans[(q + Math.round(dx)) % 6], 0.035, 0.035, 0.17 + (q % 3) * 0.04, wx(b, dx - 0.5 + q * 0.11), FL + 1.04 + (q % 3) * 0.02, b.zc - (hw - 0.42), 8);
+      fbox(b, cans[4], 0.06, 0.05, 0.19, dx + 0.2, FL + 0.975, -(hw - 0.5)); fbox(b, steel, 0.05, 0.03, 0.08, dx + 0.2, FL + 0.97, -(hw - 0.62));   // ماكينة حلاقة
+      fbox(b, cans[0], 0.03, 0.02, 0.2, dx + 0.33, FL + 0.96, -(hw - 0.5));                                                             // مشط
+      fbox(b, colorMat(0xf5f5f4, 0.9), 0.3, 0.09, 0.24, dx + 0.62, FL + 0.995, -(hw - 0.5));                                             // فوط
+    }
+    staticPerson(wx(b, 4.6), FL, b.zc - (hw - 2.2), 0, -1, idx);
+    fbox(b, colorMat(0x7c2d12, 0.8), 4.5, 0.45, 0.6, 4.8, FL + 0.23, hw - 0.65); fbox(b, colorMat(0x7c2d12, 0.8), 4.5, 0.5, 0.14, 4.8, FL + 0.7, hw - 0.4);
+    block(b, 2.5, 7.1, hw - 1.0, hw);
+    wallPlane(b, shelfM(idx, 1.5), b.w - 3, 2.2, 'back', FL + 1.5);
+  }
+}
+
+function shopSign(u, zc, w, name, accent, style) {
+  const tex = canvasTex(1024, 150, (g, W, H) => {
+    g.fillStyle = style === 0 ? accent : style === 1 ? '#1d2024' : '#f6f5f1'; g.fillRect(0, 0, W, H);
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = style === 0 ? 'rgba(255,255,255,.9)' : accent; g.fillRect(70, H - 22, W - 140, 6);
+    g.fillStyle = style === 2 ? accent : '#ffffff'; fitText(g, name, W - 200, 96, 900); g.fillText(name, W / 2, H / 2 - 4);
+  });
+  const sw = w - 0.3, sh = sw * 150 / 1024;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), signMat(tex));
+  m.rotation.y = frontRot(u); m.position.set(u * (FRONT_X - 0.135), 3.95, zc); scene.add(m);
+}
+function buildShop(side, zc, shop, idx, n) {
+  const accent = shop.c || ACCENTS[(n * 3 + 1) % ACCENTS.length];
+  const b = buildBuilding({ side, zc, w: SLOT - 0.04, d: 9, floors: idx % 3 === 0 ? 2 : 3, wall: WALLS[(idx + (side > 0 ? 2 : 0)) % WALLS.length], accent, doorW: 2.2, idx, name: shop.n });
+  furnishShop(b, shop.t, idx + (side > 0 ? 1 : 0), SHOP_KIND[shop.n]);
+  shopSign(side, zc, b.w, shop.n, accent, n % 3);
+  places.push({ side, z: zc, name: shop.n });
+}
+
+/* ---------- مكتب أبو خالد (أزرق غامق وأصفر مثل «مشاوير أبو خالد») ---------- */
+let adBoardTex, officeRoom;
+function buildOffice() {
+  const zc = OFFICE_Z, w = SLOT * 2 - 0.04, d = 11, u = 1;
+  const carpet = texMat('carpet', T.carpet, { roughness: 0.95 });
+  const b = buildBuilding({ side: u, zc, w, d, floors: 3, wall: 0x123c46, fascia: 0x123c46, accent: '#ffc821', doorW: 2.8, idx: 1, name: OFFICE_NAME, awning: false });
+  officeRoom = rooms[rooms.length - 1];
+  const teal = colorMat(0x123c46, 0.6), yel = colorMat(0xffc821, 0.5), hw = w / 2, cream = wallMat(0xfff4dd);
+  // مدخل: مظلة وأعمدة صفراء
+  sbox(yel, 2.6, 0.25, 5.4, FRONT_X - 1.3, 3.15, zc);
+  for (const s of [-1, 1]) { scyl(yel, 0.09, 0.09, 2.9, FRONT_X - 2.4, FL + 1.45, zc + s * 2.5, 10); posts.push([FRONT_X - 2.4, zc + s * 2.5, 0.12]); }
+  // اللوحة الرئيسية بوجه أبو خالد
+  const tex = canvasTex(2048, 380, (g, W, H) => {
+    g.fillStyle = '#ffc821'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b1016'; g.lineWidth = 16; g.strokeRect(8, 8, W - 16, H - 16);
+    drawFace(g, W - 300, 24, 332); drawFace(g, 50, 24, 332);
+    g.fillStyle = '#1b1016'; fitText(g, OFFICE_NAME, W - 760, 220); g.fillText(OFFICE_NAME, W / 2, H * 0.4);
+    g.fillStyle = '#c21f2e'; fitText(g, 'للإعلانات: شوف أيش نقدم لك', W - 760, 92, 900); g.fillText('للإعلانات: شوف أيش نقدم لك', W / 2, H * 0.8);
+  });
+  const sm = signMat(tex), SW = 10.2, SH = SW * 380 / 2048;
+  sbox(colorMat(0x1b1016, 0.5), 0.16, SH + 0.12, SW + 0.12, FRONT_X - 0.08, 3.9, zc);
+  const big = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), sm);
+  big.rotation.y = -Math.PI / 2; big.position.set(FRONT_X - 0.21, 3.9, zc); scene.add(big);
+  // لوحة بارزة تنشاف من بعيد
+  const blade = canvasTex(1024, 512, (g, W, H) => {
+    g.fillStyle = '#ffc821'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b1016'; g.lineWidth = 16; g.strokeRect(8, 8, W - 16, H - 16);
+    drawFace(g, 40, 40, 432);
+    g.fillStyle = '#1b1016'; fitText(g, 'مكتب', 560, 230); g.fillText('مكتب', 690, H * 0.3);
+    fitText(g, 'أبو خالد', 600, 230); g.fillText('أبو خالد', 690, H * 0.7);
+  });
+  const bm = signMat(blade);
+  for (const s of [1, -1]) {
+    sbox(colorMat(0x1b1016, 0.5), 4.4, 2.3, 0.14, FRONT_X - 2.3, 9.4, zc + s * (hw + 0.02));
+    for (const f of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), bm); p.rotation.y = f > 0 ? 0 : Math.PI; p.position.set(FRONT_X - 2.3, 9.4, zc + s * (hw + 0.02) + f * 0.12); scene.add(p); }
+  }
+  // الداخل: جدران فاتحة، استقبال، مجلس، لوحة الإعلانات
+  wallPlane(b, cream, w - 0.6, 3.15, 'back', FL + 1.6); wallPlane(b, cream, d - 0.6, 3.15, 'zneg', FL + 1.6, d / 2); wallPlane(b, cream, d - 0.6, 3.15, 'zpos', FL + 1.6, d / 2);
+  fbox(b, carpet, 5.5, 0.02, 6, 4.2, FL + 0.012, 0);
+  const wood = colorMat(0x5c3d24, 0.5), topM = colorMat(0x2a2d31, 0.25, 0.3);
+  fbox(b, wood, 1.0, 1.05, 4.6, d - 2.6, FL + 0.52, 0); fbox(b, topM, 1.15, 0.06, 4.8, d - 2.6, FL + 1.08, 0); fbox(b, yel, 0.03, 0.5, 3.2, d - 3.12, FL + 0.6, 0);
+  staticPerson(wx(b, d - 1.5), FL, zc + 0.6, -1, 0, 2);
+  block(b, d - 3.2, d, -2.5, 2.5);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7 * 380 / 2048), sm); logo.rotation.y = -Math.PI / 2; logo.position.set(wx(b, d - b.t - 0.07), FL + 2.45, zc); scene.add(logo);
+  const sofa = colorMat(0x8c1c2c, 0.85), cush = colorMat(0xffc821, 0.8);
+  fbox(b, sofa, 6.5, 0.42, 0.95, 4.6, FL + 0.21, -(hw - 0.75)); fbox(b, sofa, 6.5, 0.55, 0.25, 4.6, FL + 0.68, -(hw - 0.4));
+  for (let i = 0; i < 5; i++) fbox(b, cush, 0.5, 0.4, 0.16, 2.0 + i * 1.3, FL + 0.6, -(hw - 0.6));
+  fbox(b, wood, 1.6, 0.4, 0.8, 4.6, FL + 0.2, -(hw - 2.2));
+  block(b, 1.3, 7.9, -hw, -(hw - 1.3)); block(b, 3.7, 5.5, -(hw - 2.7), -(hw - 1.7));
+  adBoardTex = canvasTex(1440, 800, drawAdBoard);
+  fbox(b, colorMat(0x1c1e22, 0.5), 5.0, 2.75, 0.08, 4.8, FL + 1.75, hw - b.t - 0.09);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 4.8 * 800 / 1440), signMat(adBoardTex));
+  board.rotation.y = Math.PI; board.position.set(wx(b, 4.8), FL + 1.75, zc + hw - b.t - 0.18); scene.add(board);
+  for (const [dx, dz] of [[0.9, 2.6], [0.9, -2.6]]) { scyl(colorMat(0xb5651d, 0.8), 0.3, 0.22, 0.5, wx(b, dx), FL + 0.25, zc + dz, 12); sgeo(colorMat(0x2f8f46, 0.8), new THREE.SphereGeometry(0.5, 10, 8), wx(b, dx), FL + 1.0, zc + dz); block(b, dx - 0.3, dx + 0.3, dz - 0.3, dz + 0.3); }
+  places.push({ side: 1, z: zc - 5, name: OFFICE_NAME }, { side: 1, z: zc + 5, name: OFFICE_NAME });
+}
+function drawAdBoard(g, Wc, Hc) {
+  g.fillStyle = '#fff8e6'; g.fillRect(0, 0, Wc, Hc);
+  g.fillStyle = '#123c46'; g.fillRect(0, 0, Wc, 150);
+  g.fillStyle = '#ffc821'; fitText(g, 'لوحة الإعلانات', Wc - 200, 110); g.fillText('لوحة الإعلانات', Wc / 2, 80);
+  const cols = 3, rows = 2, pad = 26, cw = (Wc - pad * (cols + 1)) / cols, ch = (Hc - 150 - pad * (rows + 1)) / rows;
+  AD_SLOTS.slice(0, 6).forEach((s, i) => {
+    const col = cols - 1 - (i % cols), row = Math.floor(i / cols), x = pad + col * (cw + pad), y = 150 + pad + row * (ch + pad);
+    g.fillStyle = s.bg; g.fillRect(x, y, cw, ch); g.strokeStyle = '#1b1b1b'; g.lineWidth = 8; g.strokeRect(x, y, cw, ch);
+    g.fillStyle = '#fff'; fitText(g, s.title, cw - 50, 96); g.fillText(s.title, x + cw / 2, y + ch * 0.38);
+    fitText(g, s.note, cw - 50, 56, 800); g.fillText(s.note, x + cw / 2, y + ch * 0.74);
+  });
+}
+function buildAdBoardLot() {
+  const z = BOARD_Z, W = 9, H = 5, steel = colorMat(0x3a3f46, 0.5, 0.7);
+  sbox(wallMat(0xe6d4b6), 0.3, 1.5, SLOT - 0.04, FRONT_X + 0.15, 0.75, z);
+  for (const s of [-1, 1]) { scyl(steel, 0.16, 0.18, 7, FRONT_X - 0.45, 3.5, z + s * 4.2, 10); posts.push([FRONT_X - 0.45, z + s * 4.2, 0.2]); }
+  sbox(steel, 0.2, H + 0.3, W + 0.3, FRONT_X - 0.4, 4.2, z);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), signMat(adBoardTex)); m.rotation.y = -Math.PI / 2; m.position.set(FRONT_X - 0.56, 4.2, z); scene.add(m);
+  places.push({ side: 1, z, name: 'لوحة الإعلانات' });
+}
+
+/* ---------- محطة الوقود ---------- */
+const STATION_Z = -100, STATION_NAME = 'محطة الوقود';
+function buildStation() {
+  const z = STATION_Z, white = colorMat(0xf4f4f2, 0.6), red = colorMat(0xc8232c, 0.5), dark = colorMat(0x16181c, 0.4), x0 = ROAD_HALF + 0.4, HL = 14.6;
+  sbox(colorMat(0x8f9297, 0.9), 15.6, 0.12, HL * 2, x0 + 7.8, FL + 0.02, z);                                  // أرضية المحطة
+  for (const dz of [-12.5, -4.2, 4.2, 12.5]) for (const dx of [1.0, 8.6]) { scyl(white, 0.26, 0.26, 6.2, x0 + dx, FL + 3.1, z + dz, 12); posts.push([x0 + dx, z + dz, 0.34]); }
+  sbox(white, 11.4, 0.8, 27, x0 + 4.8, FL + 6.6, z); sbox(red, 11.6, 0.3, 27.2, x0 + 4.8, FL + 6.3, z);          // المظلة
+  for (const dz of [-9.2, -3.1, 3.1, 9.2]) for (const dx of [1.3, 5.6]) { sbox(colorMat(0xb9bcc2, 0.7), 1.3, 0.22, 2.6, x0 + dx, FL + 0.11, z + dz); sbox(red, 0.7, 1.8, 1.1, x0 + dx, FL + 1.1, z + dz); sbox(dark, 0.72, 0.5, 0.8, x0 + dx, FL + 1.5, z + dz); sbox(white, 0.74, 0.22, 1.14, x0 + dx, FL + 2.1, z + dz); posts.push([x0 + dx, z + dz, 0.75]); }
+  sbox(wallMat(0xeeeae0), 3.6, 4.2, 22, x0 + 13.6, FL + 2.1, z); sbox(colorMat(0x243746, 0.2, 0.3), 0.1, 2.5, 17, x0 + 11.76, FL + 1.6, z);   // سوق المحطة
+  const tex = canvasTex(1024, 256, (g, Wc, Hc) => { g.fillStyle = '#c8232c'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#fff'; g.fillRect(0, Hc - 34, Wc, 34); fitText(g, STATION_NAME, Wc - 120, 150); g.fillText(STATION_NAME, Wc / 2, Hc * 0.44); }), sm = signMat(tex);
+  const pl = (w, h, x, y, zz, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sm); m.rotation.y = ry; m.position.set(x, y, zz); scene.add(m); };
+  pl(14, 1.0, x0 - 0.92, FL + 6.6, z, -Math.PI / 2); pl(12, 1.2, x0 + 11.7, FL + 3.55, z, -Math.PI / 2);
+  for (const s of [-1, 1]) { pl(9, 0.72, x0 + 4.8, FL + 6.6, z + s * 13.52, s > 0 ? 0 : Math.PI);                    // لوحة عالية عند كل مدخل
+    const tz = z + s * (HL - 0.7); scyl(white, 0.2, 0.24, 10, x0 + 0.5, 5, tz, 10); posts.push([x0 + 0.5, tz, 0.3]); sbox(red, 3.4, 2.4, 0.3, x0 + 0.5, 9.2, tz); pl(3.2, 0.8, x0 + 0.5, 9.2, tz + 0.16, 0); pl(3.2, 0.8, x0 + 0.5, 9.2, tz - 0.16, Math.PI); }
+  places.push({ side: 1, z: z - 8, name: STATION_NAME }, { side: 1, z, name: STATION_NAME }, { side: 1, z: z + 8, name: STATION_NAME });
+}
+
+/* ---------- مهرجان الخريف: زينة وألعاب نارية وكشك عجلة الحظ ---------- */
+const KIOSK = [-7.3, -38.5], WHEEL_COST = 3, PRIZES = [0, 5, 1, 10, 3, 20], PRIZE_W = [35, 15, 20, 8, 20, 2], FIRE = []; let festWheel = null, fwT = 1;
+const WHEEL_COL = ['#444b55', '#16a34a', '#e63946', '#f59e0b', '#1d4ed8', '#9333ea'];
+function buildFest() {
+  const cols = [0xe63946, 0xffd23f, 0x16a34a, 0x1d4ed8, 0xf97316].map(c => colorMat(c, 0.7)), pole = colorMat(0xdedede, 0.5), bulb = glowMat(0xfff0b0, 1.4);
+  for (let z = -22.5; z > -170; z -= 20) { if (Math.abs(z - STATION_Z) < 17) continue;
+    for (const sx of [-1, 1]) { scyl(pole, 0.07, 0.09, 7.4, sx * 6.9, 3.7, z, 8); posts.push([sx * 6.9, z, 0.12]); }
+    for (let i = 0; i < 15; i++) { const t = (i + 0.5) / 15, x = -6.9 + 13.8 * t, y = 7.3 - 1.5 * (1 - Math.pow(2 * t - 1, 2)); if (i % 2) sgeo(bulb, new THREE.SphereGeometry(0.11, 6, 5), x, y, z); else sbox(cols[(i / 2 + Math.round(-z / 20)) % 5 | 0], 0.5, 0.6, 0.03, x, y - 0.25, z); } }
+  const bt = canvasTex(1024, 160, (g, Wc, Hc) => { g.fillStyle = '#0f5c4a'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#ffd84a'; g.fillRect(0, 0, Wc, 10); g.fillRect(0, Hc - 10, Wc, 10); fitText(g, 'مهرجان الخريف في شارع أبو خالد', Wc - 80, 96); g.fillText('مهرجان الخريف في شارع أبو خالد', Wc / 2, Hc / 2 + 4); }), bm = signMat(bt);
+  for (const sx of [-1, 1]) { scyl(pole, 0.12, 0.14, 8.6, sx * 6.9, 4.3, -52, 10); posts.push([sx * 6.9, -52, 0.16]); }
+  for (const [dz, ry] of [[0.03, 0], [-0.03, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 1.9), bm); m.rotation.y = ry; m.position.set(0, 7.6, -52 + dz); scene.add(m); }
+  const [kx, kz] = KIOSK, red = colorMat(0xd93a34, 0.6), wh = colorMat(0xf7f3e8, 0.6);
+  sbox(red, 1.1, 1.0, 2.4, kx, FL + 0.5, kz); sbox(wh, 1.16, 0.12, 2.46, kx, FL + 1.06, kz);
+  for (const dz of [-1.12, 1.12]) sbox(wh, 0.1, 2.0, 0.1, kx - 0.45, FL + 2.0, kz + dz);
+  for (let i = 0; i < 6; i++) sbox(i % 2 ? red : wh, 1.5, 0.14, 0.44, kx + 0.1, FL + 3.05, kz - 1.1 + i * 0.44);
+  posts.push([kx, kz - 0.7, 0.75], [kx, kz + 0.7, 0.75]);
+  const wt = canvasTex(512, 512, (g, Wc) => { const c = Wc / 2; for (let i = 0; i < 6; i++) { g.fillStyle = WHEEL_COL[i]; g.beginPath(); g.moveTo(c, c); g.arc(c, c, c - 8, i * Math.PI / 3 - Math.PI / 2, (i + 1) * Math.PI / 3 - Math.PI / 2); g.fill(); g.save(); g.translate(c, c); g.rotate(i * Math.PI / 3 + Math.PI / 6); g.fillStyle = '#fff'; g.font = '900 84px Cairo, sans-serif'; g.textAlign = 'center'; g.fillText(String(PRIZES[i]), 0, -c * 0.52); g.restore(); } g.lineWidth = 16; g.strokeStyle = '#1b1b1b'; g.beginPath(); g.arc(c, c, c - 8, 0, 7); g.stroke(); });
+  festWheel = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), signMat(wt)); festWheel.rotation.y = Math.PI / 2; festWheel.position.set(kx - 0.3, FL + 2.05, kz); scene.add(festWheel);
+  const st = canvasTex(512, 128, (g, Wc, Hc) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#1b1b1b'; fitText(g, 'عجلة الحظ', Wc - 60, 90); g.fillText('عجلة الحظ', Wc / 2, Hc / 2 + 4); });
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.56), signMat(st)); sm.rotation.y = Math.PI / 2; sm.position.set(kx + 0.87, FL + 3.05, kz); scene.add(sm);
+  for (let i = 0; i < 3; i++) { const n = 60, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.9, transparent: true, depthWrite: false, fog: false })); pts.frustumCulled = false; pts.visible = false; scene.add(pts); FIRE.push({ pts, vel: new Float32Array(n * 3), life: 9 }); }
+}
+function updateFest(dt) {
+  if (festWheel && !festWheel.userData.spin) festWheel.rotation.x += dt * 0.5;
+  fwT -= dt;
+  if (fwT <= 0) { fwT = 1.2 + Math.random() * 1.6; const f = FIRE.find(q => q.life > 1.8); if (f) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const ox = state.x + d.x * 70 + (Math.random() - 0.5) * 40, oz = state.z + d.z * 70 + (Math.random() - 0.5) * 30, oy = 20 + Math.random() * 10, a = f.pts.geometry.attributes.position.array;
+      f.pts.material.color.setHSL(Math.random(), 1, 0.6); f.life = 0; f.pts.visible = true;
+      for (let i = 0; i < a.length; i += 3) { a[i] = ox; a[i + 1] = oy; a[i + 2] = oz; const u = Math.random() * 2 - 1, ph = Math.random() * 6.283, r = Math.sqrt(1 - u * u), sp = 5 + Math.random() * 5; f.vel[i] = r * Math.cos(ph) * sp; f.vel[i + 1] = u * sp; f.vel[i + 2] = r * Math.sin(ph) * sp; } } }
+  for (const f of FIRE) { if (!f.pts.visible) continue; f.life += dt; if (f.life > 1.8) { f.pts.visible = false; continue; } const a = f.pts.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { a[i] += f.vel[i] * dt; a[i + 1] += f.vel[i + 1] * dt; a[i + 2] += f.vel[i + 2] * dt; f.vel[i + 1] -= 4 * dt; } f.pts.geometry.attributes.position.needsUpdate = true; f.pts.material.opacity = 1 - f.life / 1.8; }
+}
+const luckEl = document.getElementById('luck'); let luckBusy = false;
+function spinWheel() {
+  if (luckBusy) return; if (game.money < WHEEL_COST) { toast('فلوسك ما تكفي للعجلة', true); return; }
+  game.money -= WHEEL_COST; saveGame(); luckBusy = true; let r = Math.random() * 100, k = 0; while (k < 5 && r >= PRIZE_W[k]) { r -= PRIZE_W[k]; k++; }
+  const w = luckEl.querySelector('.w'); luckEl.style.display = 'flex'; w.style.transition = 'none'; w.style.transform = 'rotate(0deg)'; void w.offsetWidth; w.style.transition = 'transform 3s cubic-bezier(.15,.7,.2,1)'; w.style.transform = 'rotate(' + (360 * 5 - (k * 60 + 30)) + 'deg)';
+  setTimeout(() => { const p = PRIZES[k]; game.money += p; saveGame(); toast(p ? 'مبروك! ربحت ' + p + ' ريال' : 'ما ربحت شي، جرّب مرة ثانية', !p); dayTick('wheel'); setTimeout(() => { luckEl.style.display = 'none'; luckBusy = false; }, 1300); }, 3150);
+}
+{ const w = luckEl.querySelector('.w'); w.style.background = 'conic-gradient(' + WHEEL_COL.map((c, i) => c + ' ' + i * 60 + 'deg ' + (i + 1) * 60 + 'deg').join(',') + ')'; PRIZES.forEach((p, i) => { const e = document.createElement('span'); e.textContent = p; e.style.transform = 'rotate(' + (i * 60 + 30) + 'deg) translateY(-78px)'; w.appendChild(e); }); }
+
+/* ---------- لوحات إعلانية ---------- */
+function buildBillboard(side, z, ad) {
+  const x = side * (ROAD_HALF + 1.0), W = 10, H = 5, y = 10.2, steel = colorMat(0x4a4f57, 0.45, 0.8);
+  scyl(steel, 0.24, 0.3, y, x, y / 2, z, 14); posts.push([x, z, 0.32]);
+  sbox(steel, W + 0.3, H + 0.3, 0.34, x, y + H / 2 - 0.3, z);
+  sbox(steel, W + 0.6, 0.08, 1.2, x, y - 0.5, z);                            // ممر الصيانة
+  for (const dz of [0.55, -0.55]) for (let k = -1; k <= 1; k++) sbox(glowMat(0xfff3c4, 1.2), 0.5, 0.08, 0.14, x + k * 2, y - 0.42, z + dz);
+  const tex = canvasTex(1024, 512, (g, Wc, Hc) => {
+    g.fillStyle = ad.bg; g.fillRect(0, 0, Wc, Hc); g.strokeStyle = ad.fg; g.lineWidth = 14; g.strokeRect(22, 22, Wc - 44, Hc - 44);
+    g.fillStyle = ad.fg; fitText(g, 'للإعلان هنا', Wc - 130, 210); g.fillText('للإعلان هنا', Wc / 2, Hc * 0.36);
+    const h = INSTA, fs = 86; g.font = '800 ' + fs + 'px Cairo, sans-serif'; g.direction = 'ltr'; const tw = g.measureText(h).width, ic = 96, x0 = (Wc - (tw + ic + 26)) / 2, cy = Hc * 0.76;
+    g.lineWidth = 11; g.strokeStyle = ad.fg; g.beginPath(); if (g.roundRect) g.roundRect(x0, cy - ic / 2, ic, ic, 24); else g.rect(x0, cy - ic / 2, ic, ic); g.stroke(); g.beginPath(); g.arc(x0 + ic / 2, cy, 22, 0, 7); g.stroke(); g.beginPath(); g.arc(x0 + ic * 0.76, cy - ic * 0.26, 6, 0, 7); g.fill();
+    g.textAlign = 'left'; g.fillText(h, x0 + ic + 26, cy + 6); g.textAlign = 'center'; g.direction = 'rtl';
+  });
+  const sm = signMat(tex);
+  for (const [dz, ry] of [[0.22, 0], [-0.22, Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(W, H), sm); p.rotation.y = ry; p.position.set(x, y + H / 2 - 0.3, z + dz); scene.add(p); }
+}
+function buildGates() {
+  const stone = wallMat(0xe6d4b6), green = colorMat(0x123c46, 0.6);
+  for (const s of [-1, 1]) { sbox(stone, 1.1, 8.4, 1.1, s * (ROAD_HALF + 1.1), 4.2, -3); sbox(green, 1.3, 0.4, 1.3, s * (ROAD_HALF + 1.1), 8.5, -3); posts.push([s * (ROAD_HALF + 1.1), -3, 0.7]); }
+  sbox(green, ROAD_HALF * 2 + 3.4, 2.5, 0.5, 0, 7.6, -3);
+  const t1 = canvasTex(2048, 340, (g, W, H) => {
+    g.fillStyle = '#123c46'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffc821'; g.lineWidth = 16; g.strokeRect(14, 14, W - 28, H - 28);
+    g.fillStyle = '#ffc821'; drawFace(g, W - 290, 30, 290); drawFace(g, 72, 30, 290); fitText(g, STREET_NAME, W - 700, 250); g.fillText(STREET_NAME, W / 2, H / 2 + 14);
+  });
+  const sm = signMat(t1);
+  for (const [dz, ry] of [[0.31, 0], [-0.31, Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 2.2), sm); p.rotation.y = ry; p.position.set(0, 7.6, -3 + dz); scene.add(p); }
+  // لوحة كبيرة خلف دوّار النهاية
+  const ez = ZE - PR - 4, steel = colorMat(0x4a4f57, 0.45, 0.8);
+  for (const s of [-1, 1]) scyl(steel, 0.35, 0.42, 11, s * 7, 5.5, ez, 14);
+  sbox(steel, 18.6, 6.6, 0.4, 0, 9, ez);
+  const t2 = canvasTex(1536, 512, (g, W, H) => {
+    g.fillStyle = '#ffd23f'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b1b1b'; g.lineWidth = 16; g.strokeRect(22, 22, W - 44, H - 44);
+    drawFace(g, 46, 60, 400); g.fillStyle = '#1b1b1b'; fitText(g, 'مساحة إعلانية كبيرة', W - 460, 190); g.fillText('مساحة إعلانية كبيرة', W / 2 + 150, H * 0.38);
+    g.fillStyle = '#b91c1c'; fitText(g, 'للحجز: ' + OFFICE_NAME, W - 520, 100, 900); g.fillText('للحجز: ' + OFFICE_NAME, W / 2 + 150, H * 0.75);
+  });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(18, 6), signMat(t2)); p.position.set(0, 9, ez + 0.26); scene.add(p);
+  // مجمر (مبخرة) في دوّار النهاية ونخيل في دوّار البداية
+  const pts = [[0, 0], [1.3, 0], [1.2, 0.3], [0.5, 0.7], [0.4, 1.6], [0.9, 2.3], [1.5, 3.4], [1.6, 4.2], [1.35, 4.25], [1.2, 3.5], [0, 3.3]].map(q => new THREE.Vector2(q[0], q[1]));
+  sgeo(colorMat(0xf2efe6, 0.6), new THREE.LatheGeometry(pts, 20), 0, 0.38, ZE);
+  sgeo(colorMat(0xd4a72c, 0.35, 0.8), new THREE.TorusGeometry(1.5, 0.08, 8, 24), 0, 0.38 + 4.0, ZE, 0, Math.PI / 2, 0);
+  palm(0, ZS, 1.1); palm(2.2, ZS + 1.5, 0.85); palm(-2.2, ZS - 1.2, 0.95);
+}
+function lamp(side, z) {
+  const x = side * (ROAD_HALF + 0.75), steel = colorMat(0x6b7178, 0.45, 0.7);
+  scyl(steel, 0.07, 0.11, 8, x, 4, z, 10); posts.push([x, z, 0.14]);
+  sbox(steel, 2.2, 0.08, 0.1, x - side * 1.0, 8, z); sbox(steel, 0.75, 0.1, 0.32, x - side * 2.1, 7.98, z);
+  sbox(glowMat(0xfff6df, 1.2), 0.6, 0.03, 0.24, x - side * 2.1, 7.92, z);
+}
+
+/* ---------- سيارة (صورة حقيقية بخمس زوايا) ---------- */
+// مجسم السيارة: صورة الجنب على الجانبين، وصور القدّام والورا مفرودة على الكبوت والسقف والشنطة، وكفرات تدور
+const carGeo = {};
+function carParts(type) {
+  if (carGeo[type]) return carGeo[type];
+  const c = CARS[type], A = ATLAS[c.atlas], sd = c.fr[2], fq = c.fr[0], rq = c.fr[4], L = c.L, W = c.W, H = sd[3] / c.ppm, N = 56;
+  const cv = document.createElement('canvas'); cv.width = sd[2]; cv.height = sd[3];
+  const top = new Float32Array(N + 1); top.fill(0.5); let paint = [0.6, 0.6, 0.6];
+  if (IMG[c.atlas]) {
+    const g = cv.getContext('2d'); g.drawImage(IMG[c.atlas], sd[0], sd[1], sd[2], sd[3], 0, 0, sd[2], sd[3]);
+    const d = g.getImageData(0, 0, sd[2], sd[3]).data, raw = [];
+    for (let i = 0; i <= N; i++) {
+      const px = Math.min(sd[2] - 1, Math.max(0, Math.round(i / N * (sd[2] - 1)))); let y = 0, run = 0;
+      for (; y < sd[3]; y++) { run = d[(y * sd[2] + px) * 4 + 3] > 128 ? run + 1 : 0; if (run >= 8) break; }      // نتجاهل الأنتل والأشياء الرفيعة
+      raw.push(1 - Math.max(0, y - 4) / sd[3]);
+    }
+    const med = raw.map((_, i) => [raw[Math.max(0, i - 1)], raw[i], raw[Math.min(N, i + 1)]].sort((a, b) => a - b)[1]);
+    for (let i = 0; i <= N; i++) top[i] = (med[Math.max(0, i - 1)] + 2 * med[i] + med[Math.min(N, i + 1)]) / 4;     // سطح ناعم بدون درجات
+    { const hs = Array.from(top.slice(5, 12)).sort((a, b) => a - b)[3], row = Math.round((1 - hs * 0.72) * (sd[3] - 1)); let n = 0, R = 0, G = 0, B = 0;      // لون السيارة من الباب
+      for (let yy = row - 2; yy <= row + 2; yy++) for (let xx = Math.round(sd[2] * 0.36); xx < sd[2] * 0.64; xx++) { const o = (yy * sd[2] + xx) * 4; if (d[o + 3] > 200) { R += d[o]; G += d[o + 1]; B += d[o + 2]; n++; } }
+      if (n) paint = [R / n / 255, G / n / 255, B / n / 255]; }
+  }
+  // ---- مجسم 3D كامل: جسم ناعم بلون السيارة، زجاج، أنوار، مرايات ----
+  const srt = (x, y) => x - y, lin = (v) => Math.pow(Math.max(0, Math.min(1, v)), 2.2);
+  const hoodH = Array.from(top.slice(5, 12)).sort(srt)[3], tailH = Array.from(top.slice(N - 11, N - 4)).sort(srt)[3], roofH = Array.from(top).sort(srt)[Math.round(N * 0.8)];
+  for (let i = 0; i <= N; i++) top[i] = Math.min(top[i], roofH);          // بدون نتوءات السقف
+  for (let k = 0; k < 2; k++) { const t2 = Array.from(top); for (let i = 1; i < N; i++) top[i] = (t2[i - 1] + 2 * t2[i] + t2[i + 1]) / 4; }
+  for (let i = 0; i <= N; i++) { if (i < N * 0.09) top[i] = Math.max(top[i], hoodH * 0.88); if (i > N * 0.91) top[i] = Math.max(top[i], tailH * 0.86); }
+  const Rw = c.wh[0][2] / ((type === 5 || type === 6) ? 0.82 : 0.7) * sd[2] / c.ppm, y0 = Math.max(0.2, Rw * 0.62), beltH = hoodH * H + 0.07;
+  const zOf = (i) => (i / N - 0.5) * L, mz = (i) => { const t = Math.abs(i / N - 0.5) * 2; return Math.max(0.72, Math.pow(1 - Math.pow(t, 6), 1 / 6)); };
+  const cabOf = (i) => Math.max(0, Math.min(1, (top[i] * H - beltH) / 0.16));
+  const gAt = (i) => { const base = i < N / 2 ? hoodH : Math.min(tailH, roofH - 0.05); return roofH - base < 0.08 ? 0 : (top[i] - base) / (roofH - base); };
+  const ring = (i) => {
+    const ht = top[i] * H, wb = W / 2 * mz(i), cab = cabOf(i), hb = Math.min(beltH, ht - 0.04), wr = wb * (0.95 - 0.2 * cab), yb = Math.min(y0, hb - 0.2);
+    const h = [[0, yb], [wb * 0.97, 0.05], [wb, 0.08], [wb, hb - 0.07], [wb * 0.985, hb], [wr, hb + (ht - hb) * 0.9], [wr * 0.84, ht], [0, ht + 0.025]];
+    const out = []; for (let j = 0; j < 14; j++) { const q = j <= 7 ? h[j] : h[14 - j]; out.push([j <= 7 ? q[0] : -q[0], q[1], zOf(i)]); } return out;
+  };
+  const gp = [], gi = [], RN = 14; for (let i = 0; i <= N; i++) for (const q of ring(i)) gp.push(q[0], q[1], q[2]);
+  const fcol = [], PAINT = paint.map(lin), PDK = paint.map(v => lin(v * 0.82)), DARK = [0.012, 0.012, 0.014], GLASS = [0.035, 0.05, 0.065];
+  let r0 = N, r1 = 0; for (let i = 0; i <= N; i++) if (gAt(i) >= 0.9) { r0 = Math.min(r0, i); r1 = Math.max(r1, i); }
+  const pil = new Set([r0, r1 - 1]); if (r1 - r0 > 24) { pil.add(Math.round(r0 + (r1 - r0) / 3)); pil.add(Math.round(r0 + (r1 - r0) * 2 / 3)); } else pil.add(Math.round((r0 + r1) / 2));
+  for (let i = 0; i < N; i++) {
+    const g = (gAt(i) + gAt(i + 1)) / 2, slope = Math.abs(top[i + 1] - top[i]) > 0.004, wind = g > 0.14 && g < 0.92 && slope, cabin = cabOf(i) > 0.55 && cabOf(i + 1) > 0.55;
+    for (let j = 0; j < RN; j++) {
+      const a0 = i * RN + j, a1 = i * RN + (j + 1) % RN, b0 = a0 + RN, b1 = a1 + RN, sg = j < 7 ? j : 13 - j; gi.push(a0, b0, b1, a0, b1, a1);
+      const col = sg < 2 ? DARK : sg === 4 ? (cabin && !pil.has(i) && !(wind && g < 0.3) ? GLASS : PAINT) : sg === 6 ? (wind ? GLASS : PAINT) : sg === 2 ? PDK : PAINT;
+      fcol.push(col, col);
+    }
+  }
+  for (const [i0, fl] of [[0, 1], [N, 0]]) {                                   // تسكير القدّام والورا
+    const r = ring(i0), cy = (r[0][1] + r[7][1]) / 2, ci = gp.length / 3; gp.push(0, cy, zOf(i0));
+    for (let j = 0; j < RN; j++) { const a0 = i0 * RN + j, a1 = i0 * RN + (j + 1) % RN; if (fl) gi.push(ci, a0, a1); else gi.push(ci, a1, a0); fcol.push(PAINT); }
+  }
+  const gI = new THREE.BufferGeometry(); gI.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gI.setIndex(gi); gI.computeVertexNormals();
+  const body = gI.toNonIndexed(), bc = []; for (const q of fcol) for (let k = 0; k < 3; k++) bc.push(q[0], q[1], q[2]);
+  body.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3));
+  { // صور السيارة على الجسم، مدموجة عند الزوايا: الجنب + من فوق + القدّام/الورا
+    const P = body.attributes.position, Nn = body.attributes.normal, uS = [], uT = [], uE = [], wg = [], cx = (type % 2) * 1024, cy = (type >> 1) * 512, fw = FW[type];
+    const put = (o, R, a, b) => o.push((cx + R[0] + Math.max(0, Math.min(1, a)) * R[2]) / 2048, 1 - (cy + R[1] + Math.max(0, Math.min(1, b)) * R[3]) / 2048);
+    const DK = [646, 498, 372, 12], sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let k = 0; k < P.count; k++) {
+      const x = P.getX(k), y = P.getY(k), z = P.getZ(k), nx = Math.abs(Nn.getX(k)), ny = -Nn.getY(k), nz = Math.abs(Nn.getZ(k));
+      const dark = (y < 0.075 || ny < -0.5) ? 1 : 0;
+      put(uS, [2, 2, 636, 296], Math.max(0.045, Math.min(type === 0 ? 0.925 : 0.955, z / L + 0.5)), 1 - y / H);
+      put(uT, [2, 306, 636, 200], 0.5 + z / L * 0.97, 0.5 + x / W * 0.95);
+      if (z < 0) put(uE, [646, 2, 372, 244], 0.5 - x / (W * fw[0]), 1 - y / H); else put(uE, [646, 250, 372, 244], 0.5 + x / (W * fw[1]), 1 - y / H);
+      let ws = Math.pow(nx, 8), wt = Math.pow(Math.max(0, ny), 8) * 1.5, we = Math.pow(nz, 4) * sm(L * 0.33, L * 0.43, Math.abs(z)) * 2.5;
+      const t = ws + wt + we || 1; if (ws + wt + we === 0) wt = 1; wg.push(ws / t, wt / t, we / t, dark);
+    }
+    body.setAttribute('uv', new THREE.Float32BufferAttribute(uS, 2)); body.setAttribute('uvT', new THREE.Float32BufferAttribute(uT, 2));
+    body.setAttribute('uvE', new THREE.Float32BufferAttribute(uE, 2)); body.setAttribute('wgt', new THREE.Float32BufferAttribute(wg, 4));
+  }
+  // تفاصيل: أنوار، شبك، زجاج ورا، مرايات
+  const dp = [], dc = [], di = []; let dn = 0;
+  const dbox = (w, h, d, x, y, z, col) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); dp.push(...g.attributes.position.array); for (const q of g.index.array) di.push(q + dn);
+    for (let k = 0; k < g.attributes.position.count; k++) dc.push(col[0], col[1], col[2]); dn += g.attributes.position.count; };
+  const fh = hoodH * H, rb = Math.min(top[N] * H, beltH), suv = top[N] * H > beltH + 0.25, zf = -L / 2, zr = L / 2;
+  const BLK = [0.02, 0.02, 0.024], CHR = [0.55, 0.56, 0.58], LMP = [1, 0.98, 0.9], RED = [0.7, 0.03, 0.03], AMB = [0.9, 0.4, 0.05], ybot = Math.min(y0, fh - 0.2);
+  const det = new THREE.BufferGeometry(); det.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); det.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3)); det.setIndex(di);
+  const plates = [];
+  const wheels = [], tyres = [], rf = (type === 5 || type === 6) ? 0.82 : 0.7;
+  for (const w of c.wh) {
+    const R = w[2] / rf * sd[2], rm = R / c.ppm, z = (w[0] - 0.5) * L, cu = sd[0] + w[0] * sd[2], cvv = sd[1] + (1 - w[1]) * sd[3];
+    for (const sx of [-1, 1]) {
+      const cg = new THREE.CircleGeometry(rm, 24), u2 = cg.attributes.uv;
+      for (let q = 0; q < u2.count; q++) { const ux = u2.getX(q) * 2 - 1, uy = u2.getY(q) * 2 - 1; u2.setXY(q, (cu + ux * R) / A[0], 1 - (cvv - uy * R) / A[1]); }
+      cg.rotateY(sx * Math.PI / 2); wheels.push({ g: cg, x: sx * (W / 2 + 0.035), y: rm, z });
+      const t = new THREE.CylinderGeometry(rm, rm, 0.26, 18); t.rotateZ(Math.PI / 2); t.translate(sx * (W / 2 - 0.1), rm, z); tyres.push(t);
+    }
+  }
+  const tp = [], ti = []; let off = 0;
+  if (false) { const sp = new THREE.CylinderGeometry(0.37, 0.37, 0.22, 20); sp.rotateX(Math.PI / 2); sp.translate(W * 0.12, beltH * 0.86, zr + 0.1); tyres.push(sp); }   // كفر احتياط
+  for (const t of tyres) { tp.push(...t.attributes.position.array); for (const q of t.index.array) ti.push(q + off); off += t.attributes.position.count; }
+  const tyre = new THREE.BufferGeometry(); tyre.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tyre.setIndex(ti);
+  return carGeo[type] = { body, det, plates, wheels, tyre, R: wheels[0].y };
+}
+let tyreMat, topMat, carMat, plateMat;
+function plateMaterial() {
+  const cv = document.createElement('canvas'); cv.width = 416; cv.height = 104; const g = cv.getContext('2d');
+  g.fillStyle = '#111'; g.fillRect(0, 0, 416, 104); g.fillStyle = '#f6c915'; g.fillRect(5, 5, 406, 94); g.fillStyle = '#c8102e'; g.fillRect(300, 12, 104, 80);
+  g.fillStyle = '#111'; g.font = '900 78px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('000', 152, 56);
+  g.fillStyle = '#fff'; g.font = '700 34px Cairo, Arial, sans-serif'; g.direction = 'rtl'; g.fillText('عُمان', 352, 54);
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, side: THREE.DoubleSide });
+}
+/* مجسمات 3D حقيقية للسيارات (ملفات glb) – الكفرات تنفصل وتدور */
+const MODELS = { 0: { f: 'm_fj40.glb', flip: 1, pf: 0.56, pr: 0.6, L: 4.0, paint: 0xb89b6a, paintName: /^mat0\.041$/ }, 1: { f: 'm_lc200.glb', flip: 1, pf: 0.55, pr: 0.98 }, 2: { f: 'm_es2.glb', flip: 1, pf: 0.36, pr: 0.8, paint: 0x18234a, paintName: /^ChromeRl1Mtl$/ }, 3: { f: 'm_hilux.glb', rot: -Math.PI / 2, pf: 0.6, pr: 0.6, paint: 0xf2f2ee, paintName: /lgtbdy_body$/ }, 4: { f: 'm_elantra.glb', pf: 0.33, pr: 0.42 }, 5: { f: 'm_lx.glb', flip: 1, pf: 0.5, pr: 0.85 }, 6: { f: 'm_patrol.glb', flip: 1, pf: 0.55, pr: 0.95 }, 7: { f: 'm_camry20.glb', flip: 1, pf: 0.38, pr: 0.8, paint: 0x5a0c10 } };   // pf/pr: ارتفاع اللوحة قدّام وورا
+const CARMODEL = {}; let darkMat = null;
+function prepModel(type, gltf) {
+  const cfg = MODELS[type], L = cfg.L || CARS[type].L, geos = [], box = new THREE.Box3(), rot = new THREE.Matrix4().makeRotationY(cfg.rot || (cfg.flip ? Math.PI : 0));
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(m => { if (!m.isMesh) return; let g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); g.applyMatrix4(rot); if (g.index) g = g.toNonIndexed();
+    g.computeBoundingBox(); box.union(g.boundingBox); let mt = m.material; mt.metalness = 0; mt.vertexTangents = false; if (cfg.paint && (cfg.paintName || /paint/i).test(mt.name)) mt.color.setHex(cfg.paint); if (mt.roughness < 0.45) mt.roughness = 0.45; if (!mt.map && mt.color.r + mt.color.g + mt.color.b < 0.4) mt = darkMat = darkMat || new THREE.MeshBasicMaterial({ color: 0x0e1014 }); geos.push({ g, mat: mt }); });
+  const sz = box.getSize(new THREE.Vector3()), cn = box.getCenter(new THREE.Vector3()), sc = L / sz.z;
+  const M = new THREE.Matrix4().makeScale(sc, sc, sc).multiply(new THREE.Matrix4().makeTranslation(-cn.x, -box.min.y, -cn.z));
+  for (const q of geos) q.g.applyMatrix4(M);
+  CARS[type].L = L; CARS[type].W = Math.min(2.1, sz.x * sc);
+  const hw = sz.x * sc / 2, h = 0.02 * L, ext = [[1e9, -1e9], [1e9, -1e9]];
+  for (const q of geos) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), x = Math.abs(P.getX(i)), z = P.getZ(i);
+    if (y < h && x > hw * 0.55) { const e = ext[z < 0 ? 0 : 1]; if (z < e[0]) e[0] = z; if (z > e[1]) e[1] = z; } } }
+  const wc = ext.map(e => { const c = (e[1] - e[0]) / 2; return e[0] > e[1] ? null : { z: (e[0] + e[1]) / 2, R: Math.max(0.28, Math.min(0.44, (c * c + h * h) / (2 * h))) }; });
+  const out = { parts: [], wheels: [], R: 0.35, hw };
+  if (wc[0] && wc[1]) { const R = (wc[0].R + wc[1].R) / 2; out.R = R; for (const w of wc) out.wheels.push({ z: w.z, y: R, parts: [] }); }
+  for (const q of geos) {
+    const P = q.g.attributes.position, Nn = q.g.attributes.normal, U = q.g.attributes.uv, bk = [[[], [], []]]; for (const w of out.wheels) bk.push([[], [], []]);
+    for (let t = 0; t < P.count; t += 3) {
+      let k = 0;
+      for (let wi = 0; wi < out.wheels.length && !k; wi++) { const w = out.wheels[wi]; let ok = true;
+        for (let j = 0; j < 3 && ok; j++) { const x = Math.abs(P.getX(t + j)), dy = P.getY(t + j) - w.y, dz = P.getZ(t + j) - w.z; if (x < hw * 0.5 || dy * dy + dz * dz > out.R * out.R * 1.07) ok = false; }
+        if (ok) k = wi + 1; }
+      for (let j = 0; j < 3; j++) { const i = t + j, w = k ? out.wheels[k - 1] : null; bk[k][0].push(P.getX(i), P.getY(i) - (w ? w.y : 0), P.getZ(i) - (w ? w.z : 0));
+        if (Nn) bk[k][1].push(Nn.getX(i), Nn.getY(i), Nn.getZ(i)); if (U) bk[k][2].push(U.getX(i), U.getY(i)); }
+    }
+    bk.forEach((d, k) => { if (!d[0].length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d[0], 3));
+      if (d[1].length) g.setAttribute('normal', new THREE.Float32BufferAttribute(d[1], 3)); else g.computeVertexNormals(); if (d[2].length) g.setAttribute('uv', new THREE.Float32BufferAttribute(d[2], 2));
+      (k ? out.wheels[k - 1].parts : out.parts).push({ g, mat: q.mat }); });
+  }
+  out.plates = [[cfg.pf, 1e9, -1], [cfg.pr, -1e9, 1]].map(([yp, z0, dir]) => { let zz = z0;       // أبعد نقطة في نص السيارة عند ارتفاع اللوحة
+    for (const q of geos) { const P = q.g.attributes.position; for (let i = 0; i < P.count; i++) { if (Math.abs(P.getX(i)) < 0.22 && Math.abs(P.getY(i) - yp) < 0.09) { const z = P.getZ(i); if (dir < 0 ? z < zz : z > zz) zz = z; } } }
+    return Math.abs(zz) > 1e8 ? null : [0, yp, zz + dir * 0.012, dir < 0 ? Math.PI : 0]; }).filter(Boolean);
+  CARMODEL[type] = out; return out;
+}
+// المجسم محفوظ داخل صورة PNG (كل بكسل = 3 بايت) عشان يوصل لكل الزوار، وإذا ما انقرا نرجع لملف glb
+const modelBytes = (f) => new Promise((ok, no) => { const im = new Image(); im.onerror = no; im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const px = g.getImageData(0, 0, c.width, c.height).data, B = k => px[(k / 3 | 0) * 4 + k % 3], n = (B(0) | B(1) << 8 | B(2) << 16 | B(3) << 24) >>> 0; if (n <= 0 || (n + 4) / 3 * 4 > px.length + 4) return no(); const out = new Uint8Array(n); for (let i = 0, k = 4; i < n; i++, k++) out[i] = px[(k / 3 | 0) * 4 + k % 3];
+  if (out[0] !== 0x67 || out[1] !== 0x6c || out[2] !== 0x54 || out[3] !== 0x46) return no(); c.width = c.height = 1; ok(out.buffer); } catch (e) { no(e); } }; im.src = f.replace(/\.glb$/, '.png'); });
+const loadModel = (type) => new Promise(r => { if (!THREE.GLTFLoader) return r(); const L = new THREE.GLTFLoader(), done = (g) => { try { prepModel(+type, g); vehicles.forEach(v => { if (v.type === +type) dressVehicle(v); }); } catch (e) { console.warn(e); } r(); }, glb = () => { try { L.load(MODELS[type].f, done, undefined, () => r()); } catch (e) { r(); } };
+  modelBytes(MODELS[type].f).then(buf => { try { L.parse(buf, '', done, glb); } catch (e) { glb(); } }, glb); });
+function dressVehicle(v) {                               // يلبّس السيارة المجسم الواقعي (حتى لو وصل بعد بداية اللعبة)
+  const MD = CARMODEL[v.type], body = v.body; if (!MD) return;
+  while (body.children.length) body.remove(body.children[0]); v.wh = [];
+  for (const q of MD.parts) body.add(new THREE.Mesh(q.g, q.mat));
+  for (const w of MD.wheels) { const wg = new THREE.Group(); wg.position.set(0, w.y, w.z); for (const q of w.parts) wg.add(new THREE.Mesh(q.g, q.mat)); body.add(wg); v.wh.push(wg); }
+  plateMat = plateMat || plateMaterial();
+  for (const q of MD.plates) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), plateMat); pm.position.set(q[0], q[1], q[2]); pm.rotation.y = q[3]; body.add(pm); }
+  v.R = MD.R; v.half = CARS[v.type].L / 2;
+}
+function addVehicle(type, x, z, th, kind) {
+  const c = CARS[type], g = new THREE.Group(), body = new THREE.Group(), b = blob(c.W + 0.9, c.L + 0.7), MD = CARMODEL[type];
+  b.position.y = 0.035; g.add(b); g.add(body); g.position.set(x, 0, z); scene.add(g);
+  const v = { g, body, b, x, z, th, speed: 0, kind, half: c.L / 2, steer: 0, type, spin: 0, wh: [], R: 0.35, fuel: 0.3 + ((vehicles.length * 37) % 50) / 100 };
+  if (MD) { dressVehicle(v); vehicles.push(v); return v; }
+  if (0) {
+    for (const q of MD.parts) body.add(new THREE.Mesh(q.g, q.mat));
+    for (const w of MD.wheels) { const wg = new THREE.Group(); wg.position.set(0, w.y, w.z); for (const q of w.parts) wg.add(new THREE.Mesh(q.g, q.mat)); body.add(wg); v.wh.push(wg); }
+    plateMat = plateMat || plateMaterial();
+    for (const q of MD.plates) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.125), plateMat); pm.position.set(q[0], q[1], q[2]); pm.rotation.y = q[3]; body.add(pm); }
+    v.R = MD.R; vehicles.push(v); return v;
+  }
+  const P = carParts(type), mat = sprMaterial(c.atlas); v.R = P.R;
+  tyreMat = tyreMat || new THREE.MeshBasicMaterial({ color: 0x0b0b0c, toneMapped: false });
+  topMat = topMat || new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  if (!carMat) { const t = new THREE.Texture(IMG.carskin || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true;
+    carMat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.5, metalness: 0.05, side: THREE.DoubleSide });
+    carMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute vec2 uvT; attribute vec2 uvE; attribute vec4 wgt; varying vec2 vT; varying vec2 vE; varying vec4 vW;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vT = uvT; vE = uvE; vW = wgt;');
+      sh.fragmentShader = 'varying vec2 vT; varying vec2 vE; varying vec4 vW;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        'vec3 cw = vW.xyz / max(0.0001, vW.x + vW.y + vW.z); vec4 texelColor = texture2D(map, vUv) * cw.x + texture2D(map, vT) * cw.y + texture2D(map, vE) * cw.z; texelColor = mix(texelColor, vec4(0.03, 0.03, 0.035, 1.0), step(0.985, vW.w)); texelColor = mapTexelToLinear(texelColor); diffuseColor *= texelColor;');
+    }; }
+  body.add(new THREE.Mesh(P.body, carMat)); body.add(new THREE.Mesh(P.tyre, tyreMat));
+  for (const w of P.wheels) { const m = new THREE.Mesh(w.g, mat); m.position.set(w.x, w.y, w.z); body.add(m); v.wh.push(m); }
+  vehicles.push(v); return v;
+}
+
+/* ---------- مسار سيارات الشارع (يمين الطريق + لفّة على الدوّارين) ---------- */
+let path = [], pathLen = 0;
+function buildPath() {
+  let pts = []; const a0 = Math.asin(2.1 / RING), N = 22;
+  pts.push([2.1, ZS - RING * Math.cos(a0)]); pts.push([2.1, ZE + RING * Math.cos(a0)]);
+  for (let i = 1; i < N; i++) { const a = a0 + (Math.PI * 2 - 2 * a0) * i / N; pts.push([RING * Math.sin(a), ZE + RING * Math.cos(a)]); }
+  pts.push([-2.1, ZE + RING * Math.cos(a0)]); pts.push([-2.1, ZS - RING * Math.cos(a0)]);
+  for (let i = 1; i < N; i++) { const a = a0 + (Math.PI * 2 - 2 * a0) * i / N; pts.push([-RING * Math.sin(a), ZS - RING * Math.cos(a)]); }
+  for (let it = 0; it < 2; it++) {                       // تنعيم الزوايا
+    const out = []; for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len > 30) { const k = 6 / len; out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k]); }
+      else out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]);
+    } pts = out;
+  }
+  let s = 0; path = pts.map((p, i) => { const q = pts[(i + 1) % pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); const o = { x: p[0], z: p[1], s, l }; s += l; return o; });
+  pathLen = s;
+}
+function pathAt(s, out) {
+  s = ((s % pathLen) + pathLen) % pathLen;
+  let lo = 0, hi = path.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (path[m].s <= s) lo = m; else hi = m - 1; }
+  const a = path[lo], b = path[(lo + 1) % path.length], t = a.l ? (s - a.s) / a.l : 0;
+  out.x = a.x + (b.x - a.x) * t; out.z = a.z + (b.z - a.z) * t; out.th = Math.atan2(-(b.x - a.x), -(b.z - a.z)); return out;
+}
+
+/* ---------- بناء العالم ---------- */
+let player;
+function buildWorld() {
+  buildTextures();
+  const photo = (k) => { const t = new THREE.Texture(IMG[k] || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  T.shelves = [photo('shelf1'), photo('shelf2')];
+  const tile = (k) => { const t = photo(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+  if (IMG.asphalt) T.asphalt = tile('asphalt');
+  if (IMG.paver) T.paver = tile('paver');
+  T.fac = [tile('fac1'), tile('fac2')];
+  T.sw = {}; for (const k of SW_KEYS) if (IMG['sw_' + k]) T.sw[k] = photo('sw_' + k);
+  T.window = canvasTex(128, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#5f7f96'); gr.addColorStop(0.5, '#2c4356'); gr.addColorStop(1, '#16242f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(10, h); g.lineTo(60, 0); g.lineTo(84, 0); g.lineTo(34, h); g.fill();
+    g.fillStyle = '#1d2024'; g.fillRect(w / 2 - 2, 0, 4, h);
+  });
+  MATS.glass = new THREE.MeshStandardMaterial({ color: C(0x9fc4d6), roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false, envMapIntensity: 1.6 });
+  buildSky(); buildTerrain(); buildRoad(); buildGates(); buildOffice(); buildAdBoardLot();
+  let n = 0;
+  for (let i = 0; i < SLOTS_PER_SIDE; i++) {
+    const z = -10 - i * SLOT;
+    buildShop(-1, z, SHOPS[n % SHOPS.length], i, n++);
+    if (i === 2 || i === 3 || i === 4) continue;         // مكان المكتب ولوحة الإعلانات
+    if (i === 8 || i === 9 || i === 10) continue;        // محطة الوقود
+    if (i === 11) { buildShop(1, z, JOBS_SHOP, i, n); continue; }
+    buildShop(1, z, SHOPS[n % SHOPS.length], i, n++);
+  }
+  buildStation(); buildFest();
+  { const mt = canvasTex(1024, 512, (g, Wc, Hc) => { g.fillStyle = '#123c46'; g.fillRect(0, 0, Wc, Hc); g.strokeStyle = '#ffc821'; g.lineWidth = 14; g.strokeRect(22, 22, Wc - 44, Hc - 44); g.fillStyle = '#ffc821'; fitText(g, 'للإعلان هنا', Wc - 160, 190); g.fillText('للإعلان هنا', Wc / 2, Hc * 0.38); g.fillStyle = '#fff'; g.font = '800 84px Cairo, sans-serif'; g.direction = 'ltr'; g.fillText('@' + INSTA, Wc / 2, Hc * 0.76); g.direction = 'rtl'; }), mm = signMat(mt);
+    for (const sd of [-1, 1]) for (const [wz, ry] of [[-10 + SLOT / 2 + 0.02, 0], [-10 - (SLOTS_PER_SIDE - 1) * SLOT - SLOT / 2 - 0.02, Math.PI]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), mm); m.rotation.y = ry; m.position.set(sd * (FRONT_X + 4.5), 4.6, wz); scene.add(m); } }
+  BILLBOARDS.forEach((ad, i) => buildBillboard(i % 2 ? 1 : -1, -18 - i * 37, ad));
+  for (let i = 0; i < 18; i++) {
+    const z = -5 - i * SLOT;
+    if (i % 2 === 0) { palm(-(ROAD_HALF + 1.5), z, 0.95 + (i % 3) * 0.08); if (Math.abs(z - 5 - OFFICE_Z) > 6 && Math.abs(z - 5 - STATION_Z) > 15.5) palm(ROAD_HALF + 1.5, z - 5, 0.92 + (i % 4) * 0.06); }
+    else { lamp(-1, z); if (Math.abs(z - 5 - STATION_Z) > 15.5) lamp(1, z - 5); }
+  }
+  for (const [s, z] of [[-1, -33], [1, -72], [-1, -117], [1, -139]]) { scyl(colorMat(0x1f6f3b, 0.6), 0.28, 0.24, 0.9, s * (FRONT_X - 0.6), FL + 0.45, z, 12); posts.push([s * (FRONT_X - 0.6), z, 0.3]); }
+  // ناس على الرصيف
+  [[-8.6, -21, 1, 0], [8.7, -73, -1, .3], [-8.4, -96, 1, -.5], [8.6, -128, -1, 0], [-8.7, -148, .6, 1], [8.5, -17.5, -1, .4], [-7.2, -61, 0, 1], [7.4, -108, 0, -1]]
+    .forEach(([x, z, fx, fz], i) => staticPerson(x, FL, z, fx, fz, i + 1));
+  [[-7.2, -61], [7.4, -108], [-8.6, -21], [8.7, -73], [-8.4, -96], [8.6, -128], [-8.7, -148], [8.5, -17.5]].forEach(p => posts.push([p[0], p[1], 0.25]));
+  flushStatic();
+  // سيارات واقفة (تقدر تسوق أي وحدة منها)
+  const px = ROAD_HALF - 1.2;
+  addVehicle(0, px, -12, 0, 'parked');                                   // سيارة أبو خالد: لاند كروزر بيج
+  [[-1, -15, 4], [1, -66, 5], [-1, -70, 7], [1, -78, 6], [-1, -112, 2], [1, -152, 3], [-1, -160, 4]]
+    .forEach(([s, z, type]) => addVehicle(type, s * px, z, s > 0 ? 0 : Math.PI, 'parked'));
+  // سيارات تمشي
+  buildPath();
+  [[0.08, 5], [0.3, 7], [0.55, 1], [0.8, 6]].forEach(([f, type]) => {
+    const v = addVehicle(type, 0, 0, 0, 'traffic'); v.s = f * pathLen; v.cruise = 7.5 + (f * 10 % 3);
+    const o = pathAt(v.s, {}); v.x = o.x; v.z = o.z; v.th = o.th;
+  });
+  player = makePersonSprite('akback');
+}
+
+/* =====================================================================
+   التحكم
+   ===================================================================== */
+const state = { x: 0, z: -7, th: 0, y: FL, jx: 0, jy: 0, speed: 0, panel: false, moved: false, car: null, indoor: 0 };
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); if (e.code === 'KeyE' || e.code === 'Enter') doAction(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+let pid = null, ox = 0, oy = 0;
+/* تحكم السيارة: سكان على اليسار، بريك وريس على اليمين */
+const drive = { steer: 0, gas: false, brake: false }, wheelEl = document.getElementById('wheel'), pedalsEl = document.getElementById('pedals');
+{ let wp = null;
+  const setSteer = (e) => { const r = wheelEl.getBoundingClientRect(); drive.steer = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.62))); wheelEl.firstElementChild.style.transform = `rotate(${drive.steer * 220}deg)`; };
+  const endSteer = (e) => { if (e.pointerId !== wp) return; wp = null; drive.steer = 0; wheelEl.firstElementChild.style.transform = ''; };
+  wheelEl.addEventListener('pointerdown', e => { e.preventDefault(); wp = e.pointerId; try { wheelEl.setPointerCapture(wp); } catch (_) {} setSteer(e); });
+  wheelEl.addEventListener('pointermove', e => { if (e.pointerId === wp) setSteer(e); });
+  wheelEl.addEventListener('pointerup', endSteer); wheelEl.addEventListener('pointercancel', endSteer);
+  for (const k of ['gas', 'brake']) { const el = document.getElementById(k), set = (on) => (e) => { e.preventDefault(); drive[k] = on; el.classList.toggle('on', on); if (on) { try { el.setPointerCapture(e.pointerId); } catch (_) {} } };
+    el.addEventListener('pointerdown', set(true)); el.addEventListener('pointerup', set(false)); el.addEventListener('pointercancel', set(false)); el.addEventListener('contextmenu', e => e.preventDefault()); } }
+let driveUi = null;
+function showDriveUi(on) { if (on === driveUi) return; driveUi = on; wheelEl.style.display = on ? 'block' : 'none'; pedalsEl.style.display = on ? 'flex' : 'none'; document.body.classList.toggle('driving', on);
+  if (!on) { drive.steer = 0; drive.gas = drive.brake = false; wheelEl.firstElementChild.style.transform = ''; document.getElementById('gas').classList.remove('on'); document.getElementById('brake').classList.remove('on'); } else { pid = null; state.jx = state.jy = 0; stick.style.display = 'none'; } }
+canvas.addEventListener('pointerdown', e => {
+  if (pid !== null || state.car) return;
+  pid = e.pointerId; ox = e.clientX; oy = e.clientY;
+  try { canvas.setPointerCapture(pid); } catch (_) {}
+  stick.style.display = 'block'; stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; knob.style.transform = '';
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== pid) return;
+  let dx = e.clientX - ox, dy = e.clientY - oy; const R = 48, d = Math.hypot(dx, dy);
+  if (d > R) { dx *= R / d; dy *= R / d; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  state.jx = dx / R; state.jy = dy / R;
+});
+function endTouch(e) { if (e.pointerId !== pid) return; pid = null; state.jx = state.jy = 0; stick.style.display = 'none'; }
+canvas.addEventListener('pointerup', endTouch); canvas.addEventListener('pointercancel', endTouch);
+
+const adsEl = document.getElementById('ads'), actBtn = document.getElementById('act');
+document.getElementById('slots').innerHTML = AD_SLOTS.map(s => `<div class="slot" style="background:${s.bg}">${s.title}<small>${s.note}</small></div>`).join('');
+document.getElementById('srv').innerHTML = SERVICES.map(q => q.h ? `<h3>${q.h}</h3>` : `<div><i>${q.p}</i><b>${q.n}</b><br>${q.d}</div>`).join('') +
+  `<a href="https://www.instagram.com/${INSTA}/" target="_blank" rel="noopener">اطلبها من حسابنا في الإنستغرام: ${INSTA}@</a>`;
+document.getElementById('closeAds').addEventListener('click', () => { state.panel = false; adsEl.style.display = 'none'; });
+let action = null, nearCar = null;
+function doAction() {
+  if (action === 'enterCar' && nearCar) {
+    state.car = nearCar; nearCar.kind = 'player'; nearCar.speed = 0; player.visible = false;
+  } else if (action === 'exitCar' && state.car) {
+    const v = state.car, lx = -Math.cos(v.th), lz = Math.sin(v.th);          // يسار السيارة (جهة السائق)
+    for (const k of [1.75, -1.75, 2.4, -2.4]) {
+      const x = v.x + lx * k, z = v.z + lz * k;
+      if (walkable(x, z) && !insideAnyCar(x, z, 0.25)) { state.x = x; state.z = z; state.th = v.th; v.kind = 'parked'; v.speed = 0; state.car = null; state.speed = 0; player.visible = true; break; }
+    }
+  } else if (action === 'ads') { state.panel = true; adsEl.style.display = 'flex'; }
+}
+actBtn.addEventListener('click', doAction);
+for (const el of [canvas, document.getElementById('wheel'), document.getElementById('gas'), document.getElementById('brake')]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+
+/* =====================================================================
+   الحلقة الرئيسية
+   ===================================================================== */
+const placeEl = document.getElementById('place'), hintEl = document.getElementById('hint'), speedEl = document.getElementById('speed');
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), _want = new THREE.Vector3(), _look = new THREE.Vector3(), _o = {};
+let lastPlace = '', lastAct = '', lastSpeed = -1;
+const angLerp = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+
+function input() {
+  let fwd = -state.jy, turn = -state.jx;
+  if (state.car) { fwd = drive.brake ? -1 : drive.gas ? 1 : 0; turn = -drive.steer; }
+  if (keys.ArrowUp || keys.KeyW) fwd = 1;
+  if (keys.ArrowDown || keys.KeyS) fwd = -1;
+  if (keys.ArrowLeft || keys.KeyA) turn = 1;
+  if (keys.ArrowRight || keys.KeyD) turn = -1;
+  if (state.panel) fwd = turn = 0;
+  if (Math.abs(fwd) < 0.12) fwd = 0;
+  if (Math.abs(turn) < 0.12) turn = 0;
+  if (!state.moved && (fwd || turn)) { state.moved = true; setTimeout(() => hintEl.style.opacity = 0, 3500); }
+  return [fwd, turn];
+}
+function updateFoot(dt, fwd, turn) {
+  const target = fwd * (fwd > 0 ? 5.2 : 2.6);
+  state.speed += (target - state.speed) * Math.min(1, dt * 9);
+  state.th += turn * 2.1 * dt;
+  const nx = state.x - Math.sin(state.th) * state.speed * dt, nz = state.z - Math.cos(state.th) * state.speed * dt;
+  const stuck = insideAnyCar(state.x, state.z, 0.2);
+  const ok = (x, z) => walkable(x, z) && (stuck || !insideAnyCar(x, z, 0.2));
+  if (ok(nx, nz)) { state.x = nx; state.z = nz; }
+  else if (ok(nx, state.z)) state.x = nx;
+  else if (ok(state.x, nz)) state.z = nz;
+  else state.speed *= 0.5;
+  const raised = (Math.abs(state.x) > ROAD_HALF + 0.05 && state.z < 0.3 && state.z > STREET_END - 0.3) ? FL : 0.012;
+  state.y += (raised - state.y) * Math.min(1, dt * 14);
+  const u = player.userData, mv = Math.abs(state.speed) / 5.2;
+  u.phase += dt * 9 * mv;
+  setFrame(u.s, SPR.ak[0][mv > 0.08 ? [1, 2, 3, 2][Math.floor(u.phase) % 4] : 0], AK_PPM, false);
+  player.position.set(state.x, state.y, state.z);
+}
+const TANK_M = 4500, FULL_PRICE = 8, CAN_PRICE = 3;      // التانكي يمشي 4500 متر · سعر التفويلة · سعر الجالون
+function updateCar(dt, fwd, turn) {
+  const v = state.car;
+  if (v.fuel <= 0) { if (fwd) { fwd = 0; if (!v.dry) { v.dry = true; toast('خلص البترول! امش لمحطة الوقود واشتر جالون', true); } } } else v.dry = false;
+  v.fuel = Math.max(0, v.fuel - Math.abs(v.speed) * dt / TANK_M);
+  if (fwd > 0) v.speed += (v.speed < 0 ? 16 : 6.5) * fwd * dt;
+  else if (fwd < 0) v.speed += (v.speed > 0 ? 16 : 5) * fwd * dt;
+  else v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), 2.2 * dt);
+  v.speed = Math.max(-5, Math.min(17, v.speed));
+  v.steer += (turn - v.steer) * Math.min(1, dt * 7);
+  const nth = v.th + v.steer * 2.0 * Math.max(-1, Math.min(1, v.speed / 5)) * dt;
+  const nx = v.x - Math.sin(nth) * v.speed * dt, nz = v.z - Math.cos(nth) * v.speed * dt;
+  if (canDrive(v, nx, nz, nth)) { v.x = nx; v.z = nz; v.th = nth; }
+  else if (canDrive(v, v.x, v.z, nth) && Math.abs(v.speed) > 0.5) { v.th = nth; v.speed *= 0.6; }
+  else v.speed *= -0.25;
+  state.x = v.x; state.z = v.z; state.th = v.th;
+}
+function updateVehicles(dt) {
+  const px = state.x, pz = state.z;
+  for (const v of vehicles) {
+    if (v.kind === 'traffic') {
+      let stop = false;
+      for (const ahead of [3.2, 6, 9]) {
+        pathAt(v.s + ahead, _o);
+        if ((px - _o.x) ** 2 + (pz - _o.z) ** 2 < (state.car ? 9 : 4.5)) stop = true;
+        for (const o of vehicles) if (o !== v && (o.x - _o.x) ** 2 + (o.z - _o.z) ** 2 < 6.5) stop = true;
+      }
+      v.speed += ((stop ? 0 : v.cruise) - v.speed) * Math.min(1, dt * (stop ? 6 : 1.2));
+      v.s += v.speed * dt; pathAt(v.s, _o);
+      v.x = _o.x; v.z = _o.z; v.steer = Math.atan2(Math.sin(_o.th - v.th), Math.cos(_o.th - v.th)) * 2; v.th = angLerp(v.th, _o.th, Math.min(1, dt * 5));
+    }
+  }
+}
+function updateCamera(dt) {
+  const sx = Math.sin(state.th), cz = Math.cos(state.th), portrait = innerHeight > innerWidth;
+  const inside = !state.car && Math.abs(state.x) > FRONT_X - 0.2 && state.z < 0 && state.z > STREET_END;
+  state.indoor += ((inside ? 1 : 0) - state.indoor) * Math.min(1, dt * 5);
+  const k = state.indoor;
+  let back, hgt, lookY, ahead;
+  if (state.car) { back = portrait ? 10.5 : 8.5; hgt = portrait ? 4.6 : 3.5; lookY = 1.6; ahead = 6; }
+  else { back = (portrait ? 6.4 : 5.4) * (1 - k) + 3.1 * k; hgt = (portrait ? 3.5 : 2.9) * (1 - k) + 2.25 * k; lookY = 1.75 * (1 - k) + 1.5 * k; ahead = 5 * (1 - k) + 2.5 * k; }
+  // لا تخلي الكاميرا تدخل في الجدران
+  let t = 1;
+  if (!state.car) { t = 0.12; for (let i = 1; i <= 14; i++) { const q = i / 14; if (camFree(state.x + sx * back * q, state.z + cz * back * q)) t = q; else break; } }
+  _want.set(state.x + sx * back * t, state.y + hgt - (1 - t) * 0.5, state.z + cz * back * t);
+  camPos.lerp(_want, Math.min(1, dt * 7));
+  camLook.lerp(_look.set(state.x - sx * ahead, state.y + lookY, state.z - cz * ahead), Math.min(1, dt * 9));
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  skyDome.position.set(camPos.x, 0, camPos.z);
+  sun.target.position.set(state.x, 0, state.z - 12 * cz); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 130);
+}
+// ---------- الكلام بالصوت داخل المحلات ----------
+const TALK = {
+  cafe: ['السلام عليكم، عطني كرك واحد لو سمحت.', 'وعليكم السلام أبو خالد، الحين كرك يجهز، دقيقة بس.'],
+  food: ['السلام عليكم، ايش عندكم اليوم؟ أنا جوعان.', 'وعليكم السلام، حياك أبو خالد. كل شي جاهز وحار، تفضل استريح.'],
+  market: ['السلام عليكم، كم سعر هذا؟', 'وعليكم السلام، حياك أبو خالد. لك انت سعر خاص، لا تشيل هم.'],
+  grocery: ['السلام عليكم، كم سعر هذا؟', 'وعليكم السلام أرباب، كل شي موجود، تفضل.'],
+  barber: ['السلام عليكم، أبغى أحلق وأضبط اللحية.', 'حياك أبو خالد، تفضل استريح على الكرسي، دقايق ونبدأ.'],
+  service: ['السلام عليكم، متى يجهز شغلي؟', 'وعليكم السلام أبو خالد، باكر إن شاء الله يكون جاهز.'],
+  office: ['السلام عليكم، في أراضي جديدة للبيع؟', 'وعليكم السلام، عندنا عروض جديدة وزينة، تفضل استريح.'],
+  own: ['السلام عليكم، كيف الشغل اليوم؟', 'وعليكم السلام أبو خالد، الشغل تمام والزباين كثير اليوم.'],
+};
+const TALK_A = { grocery: 'market' };
+function talkKind(name) {
+  if (name === OFFICE_NAME) return 'own';
+  const sh = SHOPS.find(q => q.n === name); if (!sh) return null;
+  if (name === 'مقهى الكرك' || name === 'قهوة المساء') return 'cafe';
+  if (name === 'حلاق الشباب') return 'barber';
+  if (name === 'سوبرماركت' || name === 'بقالة الخير') return 'grocery';
+  return sh.t === 'food' ? 'food' : sh.t === 'service' ? 'service' : sh.t === 'office' ? 'office' : 'market';
+}
+const talkEl = document.getElementById('talk'), voice = { el: null, ok: false, timer: 0, room: null, last: {} };
+function voiceUnlock() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';          // آيفون: الصوت يطلع حتى لو الجوال صامت
+    if (!voice.el) { voice.el = new Audio(); voice.el.preload = 'auto'; voice.el.setAttribute('playsinline', ''); }
+    if (voice.ok || voice.busy) return;
+    const el = voice.el; voice.busy = true; el.muted = true; el.src = 'v_a_market.mp3';
+    const pr = el.play(); if (pr && pr.then) pr.then(() => { el.pause(); el.muted = false; voice.ok = true; voice.busy = false; }).catch(() => { el.muted = false; voice.busy = false; });
+    else { el.pause(); el.muted = false; voice.ok = true; voice.busy = false; }
+  } catch (e) { voice.busy = false; }
+}
+for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) addEventListener(ev, voiceUnlock, true);
+function talkStop() { clearTimeout(voice.timer); if (voice.el && voice.playing) { try { voice.el.pause(); } catch (e) {} voice.playing = false; } talkEl.style.display = 'none'; }
+function say(k, text, me, token) {
+  return new Promise(done => {
+    if (voice.token !== token) return done();
+    talkEl.textContent = text; talkEl.className = me ? 'me' : ''; talkEl.style.display = 'block';
+    let fin = false; const end = () => { if (fin) return; fin = true; voice.playing = false; if (voice.token === token) voice.timer = setTimeout(done, 350); else done(); };
+    const el = voice.el; if (!el || !voice.ok) { voice.timer = setTimeout(end, 2600); return; }      // بدون صوت: الكلام مكتوب بس
+    el.onended = end; el.onerror = end; el.muted = false; el.volume = 1; el.src = 'v_' + k + '.mp3'; voice.playing = true;
+    const pr = el.play(); if (pr && pr.catch) pr.catch(() => { voice.timer = setTimeout(end, 2600); });
+    voice.timer = setTimeout(end, 9000);
+  });
+}
+// ---------- خيارات كل محل + الفلوس والشغل ----------
+const MENU = {
+  'مقهى الكرك': [['كرك', 1], ['قهوة عمانية', 1], ['شاي حليب', 1], ['خبز رخال', 2]],
+  'سوبرماركت': [['خبز', 1], ['حليب', 2], ['رز', 6], ['ماي', 1]],
+  'الخياط': [['تفصيل دشداشة', 15], ['تقصير', 3], ['تعديل', 4]],
+  'المطعم': [['رز ولحم', 6], ['مندي', 7], ['سمك مشوي', 8], ['سلطة', 2]],
+  'كراج السيارات': [['تغيير زيت', 12], ['فحص السيارة', 8], ['تبديل كفرات', 60]],
+  'اللبان والعطور': [['لبان حوجري', 10], ['بخور', 6], ['عطر', 18], ['مبخرة', 5]],
+  'محل الجوالات': [['جوال جديد', 150], ['شاحن', 5], ['كفر جوال', 3], ['سماعة', 9]],
+  'مكتب العقارات': [['موعد معاينة أرض', 5], ['تقييم بيت', 15], ['عقد إيجار', 30]],
+  'بقالة الخير': [['عصير', 1], ['بسكوت', 1], ['ماي', 1], ['خبز', 1]],
+  'مشاكيك الجنوب': [['مشاكيك لحم', 4], ['مشاكيك دجاج', 3], ['خبز', 1]],
+  'حلاق الشباب': [['حلاقة شعر', 3], ['تضبيط لحية', 2], ['حلاقة كاملة', 5]],
+  'فواكه وجوز الهند': [['تفاح', 2], ['مانجو', 3], ['برتقال', 2], ['نارجيل', 1]],
+  'صيدلية الشفاء': [['مسكّن', 2], ['فيتامين', 6], ['شراب كحة', 3]],
+  'مخبز التنور': [['خبز تنور', 1], ['فطاير', 2], ['كيك', 4]],
+  'مكتبة النور': [['كتاب', 5], ['دفتر', 1], ['قلم', 1]],
+  'عسل الجبل': [['عسل سدر', 40], ['عسل سمر', 30], ['شمع عسل', 12]],
+  'دشاديش وكميم': [['دشداشة', 18], ['كمة', 12], ['مصر', 25]],
+  'عصائر الخريف': [['عصير مانجو', 2], ['ليمون نعناع', 1], ['كوكتيل', 2]],
+  'حلوى عمانية': [['حلوى سوداء', 6], ['حلوى زعفران', 8], ['قهوة', 1]],
+  'مواد بناء': [['اسمنت', 3], ['طابوق', 20], ['صبغ', 14]],
+  'مشاوي الجبل': [['مشاوي مشكلة', 9], ['كباب', 5], ['تكة', 6]],
+  'ألعاب الأطفال': [['سيارة لعبة', 5], ['كورة', 3], ['دراجة', 35]],
+  'سمك طازج': [['كنعد', 12], ['هامور', 10], ['ربيان', 9], ['صفيلح', 45]],
+  'قهوة المساء': [['قهوة', 1], ['كرك', 1], ['كيك', 2]],
+  'زينة السيارات': [['تظليل', 25], ['تلميع', 15], ['فرش سيارة', 10]],
+  'خضار وفواكه': [['طماطم', 1], ['بصل', 1], ['خيار', 1], ['موز', 2]],
+  'مغسلة ملابس': [['غسيل', 2], ['كوي', 1], ['غسيل وكوي', 3]],
+  'أدوات كهربائية': [['لمبة', 2], ['سلك', 4], ['مروحة', 22]],
+  'ستوديو تصوير': [['صورة جواز', 3], ['صورة عائلية', 15], ['برواز', 8]],
+  'مفروشات البيت': [['كنب', 180], ['سجاد', 45], ['ستاير', 30]],
+  'شاورما الشارع': [['شاورما دجاج', 1], ['شاورما لحم', 2], ['بطاطس', 1]],
+  'نظارات الرؤية': [['نظارة شمسية', 20], ['نظارة طبية', 35], ['عدسات', 12]],
+  'أحذية وشنط': [['نعال', 8], ['جوتي', 15], ['شنطة', 12]],
+  'ورد وهدايا': [['بوكيه ورد', 10], ['هدية', 8], ['بطاقة', 1]],
+  'آيس كريم': [['فانيلا', 1], ['شوكولاتة', 1], ['مانجو', 1]],
+  'قرطاسية': [['دفتر', 1], ['أقلام', 2], ['شنطة مدرسة', 9]],
+};
+const WORK = [['رد على الزباين', 5, 2500], ['احجز إعلان لزبون', 15, 4000], ['بيع أرض لزبون', 50, 7000]];     // شغل أبو خالد في مكتبه: الاسم، الأجر، الوقت
+const ORDER_R = { cafe: ['o_kumar', 'حاضر أرباب، الحين يجهز.'], grocery: ['o_kumar', 'حاضر أرباب، الحين يجهز.'], food: ['o_amer', 'حاضر أبو خالد، الحين يجهز لك.'], service: ['o_amer', 'حاضر أبو خالد، الحين يجهز لك.'],
+  market: ['o_musallam', 'تفضل أبو خالد، بالعافية عليك.'], office: ['o_musallam', 'تفضل أبو خالد، بالعافية عليك.'], barber: ['o_faisal', 'أبشر أبو خالد، الحين نضبطك.'] };
+const game = { money: 10, bag: {}, food: 0.8 };
+try { const sv = JSON.parse(localStorage.getItem('akGame') || 'null'); if (sv && typeof sv.money === 'number') { game.money = sv.money; game.bag = sv.bag || {}; game.day = sv.day || null; if (typeof sv.food === 'number') game.food = sv.food; } } catch (e) {}
+const walletEl = document.getElementById('wallet'), menuEl = document.getElementById('menu'), toastEl = document.getElementById('toast');
+const FULL_SECS = 420, FOOD_SHOPS = ['سوبرماركت', 'بقالة الخير', 'فواكه وجوز الهند', 'حلوى عمانية', 'سمك طازج', 'خضار وفواكه', 'عسل الجبل'];   // يجوع بعد 7 دقايق لعب
+const starving = () => game.food <= 0; let foodPc = -1, foodSave = 0, hungryMsg = 0;
+const isFood = name => { const sh = SHOPS.find(q => name.indexOf(q.n) === 0 || q.n.indexOf(name) === 0); return (sh && sh.t === 'food') || FOOD_SHOPS.indexOf(name) >= 0; };
+function drawWallet() { const pc = Math.round(game.food * 100); walletEl.innerHTML = 'الفلوس: ' + game.money + ' ريال<small class="' + (pc < 20 ? 'low' : '') + '">الشبع <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪</small>'; }
+function tickFood(dt) {
+  if (state.panel) return; game.food = Math.max(0, game.food - dt / FULL_SECS); const pc = Math.round(game.food * 100);
+  if (pc !== foodPc) { const was = foodPc; foodPc = pc; drawWallet(); if (pc === 20 && was > 20) toast('أبو خالد بدأ يجوع، كل من أي مطعم', true); if (pc === 0 && was > 0) toast('أبو خالد جوعان مرة! ما يقدر يشتغل ويمشي ببطء', true); }
+  if ((foodSave += dt) > 15) { foodSave = 0; try { localStorage.setItem('akGame', JSON.stringify(game)); } catch (e) {} }
+}
+function hungryBlock() { if (!starving() || game.money < 2) return false; toast('أبو خالد جوعان، كل أول من مطعم أو بقالة', true); return true; }
+function saveGame() { drawWallet(); try { localStorage.setItem('akGame', JSON.stringify(game)); } catch (e) {} }
+saveGame();
+let toastT = 0;
+const DAILY = [{ k: 'delivery', n: 3, t: 'وصّل 3 طلبات', r: 15 }, { k: 'taxi', n: 3, t: 'وصّل 3 زباين تاكسي', r: 15 }, { k: 'work', n: 4, t: 'اشتغل 4 مرات في المحلات', r: 12 }, { k: 'shift', n: 2, t: 'داوم في وظيفتين من مكتب التوظيف', r: 20 }, { k: 'wheel', n: 3, t: 'لف عجلة الحظ 3 مرات', r: 8 }];
+function today() { const d = new Date(), ds = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!game.day || game.day.d !== ds) { game.day = { d: ds, i: (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % DAILY.length, c: 0, done: false }; } return game.day; }
+function dayTick(kind) { const t = today(), q = DAILY[t.i]; if (t.done || q.k !== kind) return; t.c++; if (t.c >= q.n) { t.done = true; game.money += q.r; setTimeout(() => toast('خلصت تحدي اليوم! جائزتك ' + q.r + ' ريال'), 2400); } saveGame(); }
+function dayText() { const t = today(), q = DAILY[t.i]; return t.done ? 'تحدي اليوم: خلصته ✓ تعال باكر' : 'تحدي اليوم: <b>' + q.t + '</b> (' + t.c + '/' + q.n + ') · جائزة ' + q.r + ' ريال'; }
+function toast(t, bad) { toastEl.textContent = t; toastEl.className = bad ? 'bad' : ''; toastEl.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.display = 'none', 2200); }
+function menuFor(name) { if (!name) return null; if (name === OFFICE_NAME) return 'work'; if (name === JOBS_NAME) return 'jobs'; if (MENU[name]) return MENU[name]; const k = Object.keys(MENU).find(q => name.indexOf(q) === 0); return k ? MENU[k] : null; }
+function menuBusy(b) { menuEl.querySelectorAll('button').forEach(q => q.disabled = b); }
+function menuShow(name) {
+  const m = menuFor(name); document.body.classList.toggle('inshop', !!m); if (!m) { menuEl.style.display = 'none'; return; }
+  const ops = menuEl.querySelector('.ops'); ops.innerHTML = '';
+  if (m === 'jobs') { jobsMenu(ops); menuEl.style.display = 'block'; return; } menuEl.querySelector('h4').textContent = m === 'work' ? 'اشتغل واكسب فلوس:' : 'ايش تبغى من ' + name + '؟';
+  (m === 'work' ? WORK : m).forEach(it => {
+    const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b');
+    a.textContent = it[0]; b.textContent = (m === 'work' ? '+' : '') + it[1] + ' ريال'; if (m === 'work') bt.className = 'work'; bt.appendChild(a); bt.appendChild(b);
+    bt.addEventListener('click', () => (m === 'work' ? doWork(it) : buy(name, it)));
+    ops.appendChild(bt);
+  });
+  if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt); }
+  if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
+    const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
+    for (const [t, pay, fn] of [['اشتغل هنا', wage, () => doWork(['شغل في ' + name, wage, 3500])], ['وصّل طلب', 0, () => startDelivery(name)]]) {
+      const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); bt.className = 'work'; a.textContent = t; b.textContent = pay ? '+' + pay + ' ريال' : 'بالمسافة'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', fn); ops.appendChild(bt); }
+  }
+  menuEl.style.display = 'block';
+}
+function doWork(it) {
+  if (hungryBlock()) return;
+  talkStop(); const token = voice.token = (voice.token || 0) + 1; menuBusy(true);
+  talkEl.textContent = 'أبو خالد يشتغل: ' + it[0] + ' ...'; talkEl.className = 'me'; talkEl.style.display = 'block';
+  voice.timer = setTimeout(() => { if (voice.token !== token) return; talkEl.style.display = 'none'; game.money += it[1]; saveGame(); toast('خلصت الشغل، حصلت ' + it[1] + ' ريال'); dayTick('work'); menuBusy(false); }, it[2]);
+}
+/* ---------- الشغل برّا: توصيل طلبات وتاكسي ---------- */
+const jobEl = document.getElementById('job'); let job = null, fare = null, beacon = null, jobTxt = '';
+const shopPlaces = () => places.filter(p => MENU[p.name] || Object.keys(MENU).some(q => p.name.indexOf(q) === 0));
+function setBeacon(p, col) {
+  if (!beacon) { beacon = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })), r = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.3, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); c.position.y = 4.5; r.rotation.x = -Math.PI / 2; r.position.y = 0.3; beacon.add(c); beacon.add(r); scene.add(beacon); }
+  beacon.visible = !!p; if (p) { beacon.position.set(p.side * (ROAD_HALF - 1.6), 0, p.z); beacon.children.forEach(m => m.material.color.setHex(col)); }
+}
+function atPlace(p) { const v = state.car; return Math.abs(state.z - p.z) < 5.5 && state.x * p.side > 1.5 && (!v || Math.abs(v.speed) < 2.5); }
+function startDelivery(name) {
+  if (hungryBlock()) return;
+  if (job) { toast('عندك شغل ما خلص، خلصه أول', true); return; }
+  const from = places.find(p => p.name === name), all = shopPlaces().filter(p => from && Math.abs(p.z - from.z) > 45); if (!all.length) return;
+  const to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - from.z), pay = Math.max(3, Math.round(d / 18)), secs = Math.round(35 + d / 2.2);
+  job = { kind: 'delivery', to, pay, end: performance.now() + secs * 1000 }; setBeacon(to, 0xffd84a); toast('خذ الطلب ووصّله إلى ' + to.name);
+}
+function newFare() { const all = shopPlaces(); if (!all.length) return; const at = all[Math.floor(Math.random() * all.length)];
+  if (!fare) { const g = makePersonSprite('people'); fare = { g }; npcs.push(fare.npc = { g, s: g.userData.s, x: 0, z: 0, fx: 0, fz: 0, t: Math.floor(Math.random() * 4) }); }
+  fare.at = at; fare.wait = false; const x = at.side * (ROAD_HALF + 1.3); fare.g.visible = true; fare.g.position.set(x, FL, at.z + 3); fare.npc.x = x; fare.npc.z = at.z + 3; fare.npc.fx = -at.side; }
+function updateJobs() {
+  if (!fare) newFare();
+  const now = performance.now(); let txt = '';
+  if (job) { const left = Math.ceil((job.end - now) / 1000);
+    if (atPlace(job.to)) { game.money += job.pay; saveGame(); toast((job.kind === 'taxi' ? 'وصلت الزبون' : job.kind === 'shift' ? 'داومت وخلصت شغلك' : 'وصلت الطلب') + '، حصلت ' + job.pay + ' ريال'); dayTick(job.kind); job = null; setBeacon(null); if (fare && fare.wait) setTimeout(newFare, 4000); }
+    else if (left <= 0) { toast(job.kind === 'taxi' ? 'تأخرت والزبون نزل زعلان' : job.kind === 'shift' ? 'تأخرت على الدوام وراحت الوظيفة' : 'تأخرت والطلب انلغى', true); job = null; setBeacon(null); if (fare && fare.wait) setTimeout(newFare, 4000); }
+    else txt = (job.kind === 'taxi' ? 'تاكسي: وصّل الزبون إلى ' : job.kind === 'shift' ? 'وظيفة: روح داوم في ' : 'توصيل: وصّل الطلب إلى ') + '<b>' + job.to.name + '</b> · ' + left + ' ث · +' + job.pay + ' ريال';
+    jobEl.classList.toggle('late', !!job && left <= 10);
+  } else if (fare && !fare.wait && fare.at) {
+    const p = fare.at, v = state.car;
+    if (v && Math.abs(v.speed) < 1.5 && Math.hypot(v.x - fare.g.position.x, v.z - fare.g.position.z) < 6.5) {
+      const all = shopPlaces().filter(q => Math.abs(q.z - p.z) > 45), to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - p.z);
+      fare.wait = true; fare.g.visible = false; job = { kind: 'taxi', to, pay: Math.max(2, Math.round(d / 22)), end: now + Math.round(30 + d / 2.2) * 1000 }; setBeacon(to, 0x52e08a); toast('الزبون: وصلني ' + to.name + ' لو سمحت');
+    } else txt = 'زبون تاكسي عند <b>' + p.name + '</b>';
+    if (!job) { if (!beacon || !beacon.visible || beacon.userData.p !== p) { setBeacon(p, 0x52e08a); beacon.userData.p = p; } }
+  }
+  if (beacon && beacon.visible) beacon.children[0].material.opacity = 0.28 + 0.14 * Math.sin(now / 250);
+  txt = (txt ? txt + '<br>' : '') + dayText();
+  if (txt !== jobTxt) { jobTxt = txt; jobEl.innerHTML = txt; jobEl.style.display = txt ? 'block' : 'none'; }
+}
+let vacancies = null;
+function jobsMenu(ops) {
+  menuEl.querySelector('h4').textContent = 'الوظائف المتاحة اليوم:';
+  if (!vacancies) { const all = shopPlaces().filter(p => p.name !== JOBS_NAME); vacancies = []; while (vacancies.length < 3 && all.length) { const p = all.splice(Math.floor(Math.random() * all.length), 1)[0]; if (!vacancies.some(q => q.p.name === p.name)) vacancies.push({ p, pay: 8 + Math.floor(Math.random() * 10) }); } }
+  const add = (t, pay, fn) => { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); bt.className = 'work'; a.textContent = t; b.textContent = pay; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', fn); ops.appendChild(bt); };
+  add('سواق تاكسي', 'بالمسافة', () => { if (fare && fare.at && !fare.wait) toast('فيه زبون واقف عند ' + fare.at.name + '، روح له بالسيارة'); else toast('الزبون الجاي يطلع بعد شوي'); });
+  add('توصيل طلبات', 'بالمسافة', () => startDelivery(JOBS_NAME));
+  vacancies.forEach(q => add('موظف في ' + q.p.name, '+' + q.pay + ' ريال', () => { if (hungryBlock()) return; if (job) { toast('عندك شغل ما خلص، خلصه أول', true); return; } job = { kind: 'shift', to: q.p, pay: q.pay, end: performance.now() + 150000 }; setBeacon(q.p, 0x6fb7ff); vacancies = vacancies.filter(x => x !== q); toast('انقبلت! روح ' + q.p.name + ' وداوم'); menuShow(JOBS_NAME); }));
+}
+function buy(name, it) {
+  talkStop(); const token = voice.token = (voice.token || 0) + 1, kind = talkKind(name) || 'market';
+  if (game.money < it[1]) { toast('فلوسك ما تكفي، اشتغل في مكتب أبو خالد', true); return; }
+  game.money -= it[1]; game.bag[it[0]] = (game.bag[it[0]] || 0) + 1; const eat = isFood(name); if (eat) game.food = Math.min(1, game.food + (it[1] >= 5 ? 0.6 : it[1] >= 2 ? 0.4 : 0.25)); saveGame(); toast((eat ? 'أكلت ' : 'اشتريت ') + it[0] + ' بـ ' + it[1] + ' ريال' + (eat ? ' · الشبع ' + Math.round(game.food * 100) + '٪' : '')); menuBusy(true);
+  const r = ORDER_R[kind] || ORDER_R.market;
+  say('a_order', 'أبغى هذا لو سمحت.', true, token).then(() => say(r[0], r[1], false, token)).then(() => { if (voice.token === token) { talkEl.style.display = 'none'; menuBusy(false); } });
+}
+window.__shop = { game, buy, doWork, menuFor };
+function talkUpdate(room) {
+  const name = room ? room.name : null; if (name === voice.room) return;
+  voice.room = name; talkStop(); voice.token = (voice.token || 0) + 1; menuShow(name);
+  const kind = name && talkKind(name), now = performance.now(); if (!kind) return;
+  if (voice.last[name] && now - voice.last[name] < 15000) return; voice.last[name] = now;
+  const token = voice.token, T = TALK[kind];
+  voice.timer = setTimeout(() => say('a_' + (TALK_A[kind] || kind), T[0], true, token).then(() => say('r_' + kind, T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }), 500);
+}
+window.__voice = voice;
+const fuelEl = document.getElementById('fuel'), fuelBtn = document.getElementById('fuelBtn'); let lastFuel = '', lastFb = '';
+fuelBtn.addEventListener('click', () => { const v = state.car; if (fuelBtn.textContent.indexOf('عجلة') >= 0) { spinWheel(); return; }
+  if (v) { const need = 1 - v.fuel, cost = Math.max(1, Math.ceil(need * FULL_PRICE)); if (game.money <= 0) { toast('ما عندك فلوس، اشتغل أول', true); return; }
+    const pay = Math.min(cost, game.money); v.fuel = Math.min(1, v.fuel + need * pay / cost); game.money -= pay; saveGame(); toast(pay < cost ? 'عبّيت بـ ' + pay + ' ريال (فلوسك ما تكفي فل)' : 'عبّيت فل بـ ' + pay + ' ريال'); }
+  else { const c = state.lastCar; if (!c) return; if (game.money < CAN_PRICE) { toast('فلوسك ما تكفي للجالون', true); return; } game.money -= CAN_PRICE; c.fuel = Math.min(1, c.fuel + 0.3); c.dry = false; saveGame(); toast('اشتريت جالون وصبيته في سيارتك'); } });
+/* ---------- الخارطة ---------- */
+const mapEl = document.getElementById('map'), mapSt = mapEl.querySelector('.st'), MAP_ROW = 27, MAP_H = SLOTS_PER_SIDE * MAP_ROW + 30; let mapOpen = false, mapMk = {};
+const mapY = z => Math.max(6, Math.min(MAP_H - 6, MAP_H - 15 - (-z - 5) / SLOT * MAP_ROW));
+function mapShow(on) {
+  mapOpen = on; state.panel = on; mapEl.style.display = on ? 'flex' : 'none'; if (!on) return;
+  mapSt.innerHTML = '<div class="rd"></div>'; mapSt.style.height = MAP_H + 'px';
+  for (const sd of [-1, 1]) for (let i = 0; i < SLOTS_PER_SIDE; i++) { const z = -10 - i * SLOT; let best = null, bd = 5.1; for (const q of places) { if (q.side !== sd) continue; const d = Math.abs(q.z - z); if (d < bd) { bd = d; best = q; } } if (!best) continue;
+    const e = document.createElement('div'), n = best.name; e.className = 'sh ' + (sd < 0 ? 'L' : 'R') + (n === STATION_NAME ? ' fuel' : n === OFFICE_NAME ? ' own' : n === JOBS_NAME ? ' jobs' : n === 'لوحة الإعلانات' ? ' board' : ''); e.textContent = n; e.style.top = (mapY(z) - 12) + 'px'; mapSt.appendChild(e); }
+  mapMk = {}; for (const k of ['ks', 'tx', 'jb', 'me']) { const e = document.createElement('div'); e.className = 'mk ' + k; mapSt.appendChild(e); mapMk[k] = e; }
+  mapTick(); const pn = mapEl.querySelector('.pn'); if (pn.scrollHeight > pn.clientHeight + 4) pn.scrollTop = Math.max(0, mapY(state.z) - pn.clientHeight / 2 + 40);
+}
+function mapTick() {
+  const put = (e, x, z, on) => { e.style.display = on ? 'block' : 'none'; if (on) { e.style.left = 'calc(50% + ' + Math.max(-22, Math.min(22, x * 3)) + 'px)'; e.style.top = mapY(z) + 'px'; } };
+  put(mapMk.me, state.x, state.z, true); put(mapMk.ks, -7.3, KIOSK[1], true);
+  put(mapMk.tx, fare && fare.at ? fare.at.side * 6 : 0, fare && fare.at ? fare.at.z : 0, !!(fare && fare.at && !fare.wait && !job));
+  put(mapMk.jb, job ? job.to.side * 6 : 0, job ? job.to.z : 0, !!job);
+}
+document.getElementById('mapBtn').addEventListener('click', () => mapShow(true)); mapEl.querySelector('.x').addEventListener('click', () => mapShow(false)); mapEl.addEventListener('click', e => { if (e.target === mapEl) mapShow(false); });
+function updateHud() {
+  if (mapOpen) mapTick();
+  let name;
+  const room = state.car ? null : roomAt(state.x, state.z);
+  if (state.car) name = 'تسوق السيارة';
+  else if (room) name = 'داخل ' + room.name;
+  else if (state.z > -3) name = 'أنت عند: دوّار البداية';
+  else if (state.z < STREET_END + 3) name = 'أنت عند: دوّار النهاية';
+  else {
+    const side = state.x >= 0 ? 1 : -1; let best = null, bd = 1e9;
+    for (const p of places) { if (p.side !== side) continue; const d = Math.abs(p.z - state.z); if (d < bd) { bd = d; best = p; } }
+    name = 'أنت عند: ' + (best ? best.name : STREET_NAME);
+  }
+  talkUpdate(room);
+  if (name !== lastPlace) { lastPlace = name; placeEl.textContent = name; }
+
+  action = null; nearCar = null; let label = '';
+  if (state.panel) { /* لا شيء */ }
+  else if (state.car) { if (Math.abs(state.car.speed) < 1.2) { action = 'exitCar'; label = 'انزل من السيارة'; } }
+  else {
+    let bd = 3.3;
+    for (const v of vehicles) { if (v.kind !== 'parked') continue; const d = Math.hypot(v.x - state.x, v.z - state.z); if (d < bd) { bd = d; nearCar = v; } }
+    if (nearCar && !room) { action = 'enterCar'; label = 'اركب السيارة'; }
+    else if (room === officeRoom) { action = 'ads'; label = 'لوحة الإعلانات'; }
+  }
+  { const v = state.car, lc = v || state.lastCar, nearSt = state.x > 1.5 && Math.abs(state.z - STATION_Z) < 14.5 && !room; let ft = '', fb = '';
+    if (v) { state.lastCar = v; const pc = Math.round(v.fuel * 100); ft = 'بترول <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪'; fuelEl.classList.toggle('low', v.fuel < 0.2);
+      if (nearSt && Math.abs(v.speed) < 1.5 && v.fuel < 0.95) fb = 'عبّي بترول · ' + Math.max(1, Math.ceil((1 - v.fuel) * FULL_PRICE)) + ' ريال'; }
+    else if (nearSt && lc && lc.fuel < 0.3) fb = 'اشتر جالون بترول · ' + CAN_PRICE + ' ريال';
+    else if (!v && !room && Math.hypot(state.x - KIOSK[0], state.z - KIOSK[1]) < 4.2) fb = 'لف عجلة الحظ · ' + WHEEL_COST + ' ريال';
+    if (ft !== lastFuel) { lastFuel = ft; fuelEl.innerHTML = ft; fuelEl.style.display = ft ? 'block' : 'none'; }
+    if (fb !== lastFb) { lastFb = fb; fuelBtn.textContent = fb; fuelBtn.style.display = fb ? 'block' : 'none'; } }
+  if (label !== lastAct) { lastAct = label; actBtn.textContent = label; actBtn.style.display = label ? 'block' : 'none'; }
+  const kmh = state.car ? Math.round(Math.abs(state.car.speed) * 3.6) : -1;
+  if (kmh !== lastSpeed) { lastSpeed = kmh; speedEl.style.display = kmh < 0 ? 'none' : 'block'; if (kmh >= 0) speedEl.textContent = kmh.toLocaleString('ar-EG') + ' كم/س'; }
+}
+function update(dt) {
+  showDriveUi(!!state.car);
+  const [fwd, turn] = input();
+  tickFood(dt);
+  if (state.car) updateCar(dt, fwd, turn); else updateFoot(dt, starving() ? fwd * 0.45 : fwd, turn);
+  updateVehicles(dt); updateCamera(dt); updateSprites(); updateHud(); updateJobs(); updateFest(dt);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = h > w ? 70 : 58; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+// لو الجهاز ضعيف نخفف الجودة تلقائياً
+let prev = 0, fAcc = 0, fN = 0, stage = 0;
+function frame(t) {
+  const raw = (t - prev) / 1000 || 0.016; prev = t;
+  fAcc += raw; fN++;
+  if (fAcc > 2.5) {
+    const fps = fN / fAcc; fAcc = fN = 0;
+    if (fps < 26 && stage < 3 && !window.__noDegrade) {
+      stage++;
+      if (stage === 1) renderer.setPixelRatio(Math.min(DPR, 1.4));
+      if (stage === 2) { sun.castShadow = false; hemi.intensity = 0.7; }
+      if (stage === 3) renderer.setPixelRatio(1);
+      resize();
+    }
+  }
+  update(Math.min(0.05, raw)); renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+
+function start(saved) {
+  buildWorld(); resize();
+  if (saved && typeof saved.x === 'number' && walkable(saved.x, saved.z) && !insideAnyCar(saved.x, saved.z, 0.3)) { state.x = saved.x; state.z = saved.z; state.th = saved.th || 0; }
+  camPos.set(state.x + Math.sin(state.th) * 6, 3.4, state.z + Math.cos(state.th) * 6);
+  camLook.set(state.x, 1.8, state.z - 5);
+  document.getElementById('loading').style.display = 'none';
+  [0, 4, 5, 6, 1, 3, 2, 7].reduce((pr, t) => pr.then(() => loadModel(t)), Promise.resolve());
+  window.claude?.hot?.snapshot?.(() => state.car ? {} : ({ x: state.x, z: state.z, th: state.th }));
+  window.__game = { state, vehicles, doAction, renderer, game, jobs: () => ({ job, fare, startDelivery, places }) };
+  requestAnimationFrame(frame);
+}
+
+// ننتظر الخط العربي قبل رسم اللوحات
+const loadImg = (k, src) => new Promise(r => { const im = new Image(); im.onload = () => { IMG[k] = im; r(); }; im.onerror = r; im.src = src; });
+const late = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+const fontsReady = Promise.all([
+  late(Promise.all([document.fonts.load('900 60px Cairo', 'مكتب'), document.fonts.load('800 60px Cairo', 'مكتب')]), 4000),
+  late(Promise.all([loadImg('cars', 'cars.webp'), loadImg('cars2', 'cars2.webp'), loadImg('carskin', 'carskin.webp'), loadImg('akback', 'akback.webp'), loadImg('people', 'people.webp'), loadImg('shelf1', 'shelf1.jpg'), loadImg('shelf2', 'shelf2.jpg'), loadImg('asphalt', 'asphalt.jpg'), loadImg('paver', 'paver.jpg'), loadImg('fac1', 'fac1.jpg'), loadImg('fac2', 'fac2.jpg'), loadImg('palm', 'palm.webp'), loadImg('sky', 'sky.webp'), ...SW_KEYS.map(k => loadImg('sw_' + k, 'sw_' + k + '.jpg')),
+    loadImg('face', 'akface.webp').then(() => { AK_IMG = IMG.face || null; })]), 25000)
+]).catch(() => {});
+fontsReady.then(() => {
+  if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+});
+</script>
+<div id="credBtn" style="position:fixed;left:8px;bottom:6px;z-index:30;font:600 11px Cairo,sans-serif;color:#fff;background:rgba(20,30,40,.55);padding:3px 9px;border-radius:10px">المصادر</div>
+<div id="credBox" style="display:none;position:fixed;left:8px;bottom:34px;z-index:31;max-width:300px;direction:ltr;text-align:left;font:500 11px/1.5 Cairo,sans-serif;color:#fff;background:rgba(20,30,40,.92);padding:10px 12px;border-radius:12px">
+3D car models from Sketchfab, licensed CC Attribution (CC BY 4.0):<br>"2012 Toyota Land Cruiser 200" by zairiq-zairiq-123-pixar-cars-bfdi<br>"lexus LX III" by brotha222<br>"Hyundai Elantra 2022 [Ultra Low Poly]" by AhmedE<br>"Toyota Camry 2020" by ItsDiyor<br>"Toyota Land Cruiser" by Game Garage<br>"Lexus ES Hybrid" by Mona x Supercars<br>"Toyota Hilux(Upgraded)" by David_Holiday<br>"Nissan Patrol Nismo" by radekstepan</div>
+<script>document.getElementById('credBtn').addEventListener('click', () => { const b = document.getElementById('credBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; });</script>
+</body>
+</html>
