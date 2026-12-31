@@ -843,8 +843,7 @@ function buildOffice() {
   fbox(b, wood, 1.6, 0.4, 0.8, 4.6, FL + 0.2, -(hw - 2.2));
   block(b, 1.3, 7.9, -hw, -(hw - 1.3)); block(b, 3.7, 5.5, -(hw - 2.7), -(hw - 1.7));
   // شاشة فيديو الخدمات فوق المجلس
-  tvVid = document.createElement('video'); tvVid.src = 'ads.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
-  const tvTex = new THREE.VideoTexture(tvVid); tvTex.encoding = THREE.sRGBEncoding;
+  const tvTex = tvTexture();
   fbox(b, colorMat(0x111214, 0.4), 3.56, 2.02, 0.08, 4.6, FL + 2.2, -(hw - b.t - 0.09));
   const tv = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4 * 9 / 16), new THREE.MeshBasicMaterial({ map: tvTex }));
   tv.position.set(wx(b, 4.6), FL + 2.2, zc - hw + b.t + 0.18); scene.add(tv);
@@ -867,12 +866,28 @@ function drawAdBoard(g, Wc, Hc) {
     fitText(g, s.note, cw - 50, 56, 800); g.fillText(s.note, x + cw / 2, y + ch * 0.74);
   });
 }
+let tvTexC = null;
+function tvTexture() {            // فيديو الخدمات (بدون صوت) على شاشة المكتب وشاشة الشارع
+  if (tvTexC) return tvTexC;
+  tvVid = document.createElement('video'); tvVid.src = 'ads.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
+  tvTexC = new THREE.VideoTexture(tvVid); tvTexC.encoding = THREE.sRGBEncoding; return tvTexC;
+}
+let tvOn = false;
+function tvTick() {               // الفيديو يشتغل بس لما اللاعب قريب من الشاشة
+  if (!tvVid) return; const want = !state.panel && (voice.room === OFFICE_NAME || (Math.abs(state.z - BOARD_Z) < 55 && !voice.room));
+  if (want === tvOn) return; tvOn = want; if (want) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => { tvOn = false; }); } else tvVid.pause();
+}
 function buildAdBoardLot() {
   const z = BOARD_Z, W = 9, H = 5, steel = colorMat(0x3a3f46, 0.5, 0.7);
   sbox(wallMat(0xe6d4b6), 0.3, 1.5, SLOT - 0.04, FRONT_X + 0.15, 0.75, z);
   for (const s of [-1, 1]) { scyl(steel, 0.16, 0.18, 7, FRONT_X - 0.45, 3.5, z + s * 4.2, 10); posts.push([FRONT_X - 0.45, z + s * 4.2, 0.2]); }
   sbox(steel, 0.2, H + 0.3, W + 0.3, FRONT_X - 0.4, 4.2, z);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), signMat(adBoardTex)); m.rotation.y = -Math.PI / 2; m.position.set(FRONT_X - 0.56, 4.2, z); scene.add(m);
+  // شاشة فيديو فوق اللوحة: أبو خالد يتكلم عن الخدمات
+  const SW2 = 7.6, SH2 = SW2 * 9 / 16;
+  for (const s of [-1, 1]) scyl(steel, 0.14, 0.14, SH2 + 0.6, FRONT_X - 0.45, 7 + (SH2 + 0.6) / 2, z + s * 3.2, 10);
+  sbox(colorMat(0x111214, 0.4), 0.2, SH2 + 0.24, SW2 + 0.24, FRONT_X - 0.4, 7.2 + SH2 / 2, z);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW2, SH2), new THREE.MeshBasicMaterial({ map: tvTexture() })); scr.rotation.y = -Math.PI / 2; scr.position.set(FRONT_X - 0.56, 7.2 + SH2 / 2, z); scene.add(scr);
   places.push({ side: 1, z, name: 'لوحة الإعلانات' });
 }
 
@@ -921,6 +936,7 @@ const newYear = () => Math.ceil((NY_AT - Date.now()) / 1000);                   
 function nyText() { const s = newYear(); if (s <= 0) { if (!nyDone) { nyDone = true; toast('دخل عام 2027! كل عام وأنتم بخير'); } return '<b>عام 2027 سعيد · كل عام وأنتم بخير</b>'; }
   const p2 = n => (n < 10 ? '0' : '') + n; return 'باقي على عام 2027: <b>' + p2(s / 3600 | 0) + ':' + p2((s / 60 | 0) % 60) + ':' + p2(s % 60) + '</b>'; }
 function updateFest(dt) {
+  tvTick();
   if (festWheel && !festWheel.userData.spin) festWheel.rotation.x += dt * 0.5;
   fwT -= dt;
   if (fwT <= 0) { fwT = newYear() <= 0 ? 0.3 + Math.random() * 0.5 : 1.2 + Math.random() * 1.6; const f = FIRE.find(q => q.life > 1.8); if (f) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const ox = state.x + d.x * 70 + (Math.random() - 0.5) * 40, oz = state.z + d.z * 70 + (Math.random() - 0.5) * 30, oy = 20 + Math.random() * 10, a = f.pts.geometry.attributes.position.array;
@@ -1522,7 +1538,8 @@ function menuShow(name) {
     ops.appendChild(bt);
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
-    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', vidOpen); ops.appendChild(b2); }
+    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads.mp4')); ops.appendChild(b2);
+    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
     for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
@@ -1594,15 +1611,14 @@ window.__shop = { game, buy, doWork, menuFor };
 function talkUpdate(room) {
   const name = room ? room.name : null; if (name === voice.room) return;
   voice.room = name; talkStop(); voice.token = (voice.token || 0) + 1; menuShow(name);
-  if (tvVid) { if (name === OFFICE_NAME) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => {}); } else tvVid.pause(); }
   const kind = name && talkKind(name), now = performance.now(); if (!kind) return;
   if (voice.last[name] && now - voice.last[name] < 15000) return; voice.last[name] = now;
   const token = voice.token, T = TALK[kind];
   voice.timer = setTimeout(() => say('a_' + (TALK_A[kind] || kind), T[0], true, token).then(() => say('r_' + kind, T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }), 500);
 }
 const vidBox = document.getElementById('vid'), vidEl = document.getElementById('vidEl');
-function vidOpen() { state.panel = true; talkStop(); voice.token = (voice.token || 0) + 1; if (tvVid) tvVid.pause(); vidBox.style.display = 'flex'; try { vidEl.currentTime = 0; } catch (e) {} const pr = vidEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
-document.getElementById('vidClose').addEventListener('click', () => { vidEl.pause(); vidBox.style.display = 'none'; state.panel = false; if (tvVid && voice.room === OFFICE_NAME) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => {}); } });
+function vidOpen(src) { state.panel = true; talkStop(); voice.token = (voice.token || 0) + 1; if (typeof src === 'string' && vidEl.getAttribute('src') !== src) vidEl.setAttribute('src', src); vidBox.style.display = 'flex'; try { vidEl.currentTime = 0; } catch (e) {} const pr = vidEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
+document.getElementById('vidClose').addEventListener('click', () => { vidEl.pause(); vidBox.style.display = 'none'; state.panel = false; });
 window.__voice = voice;
 const fuelEl = document.getElementById('fuel'), fuelBtn = document.getElementById('fuelBtn'); let lastFuel = '', lastFb = '';
 fuelBtn.addEventListener('click', () => { const v = state.car; if (fuelBtn.textContent.indexOf('عجلة') >= 0) { spinWheel(); return; }
