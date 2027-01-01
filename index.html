@@ -275,7 +275,7 @@ function canvasTex(w, h, draw, repeat) {
   draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.encoding = THREE.sRGBEncoding;
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 }
@@ -696,8 +696,8 @@ const sprMats = {};
 function sprMaterial(key) {
   if (sprMats[key]) return sprMats[key];
   let img = IMG[key]; if (!img) { img = document.createElement('canvas'); img.width = img.height = 2; }
-  const t = new THREE.Texture(img); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true;
-  return sprMats[key] = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false, color: 0xe9e9e9 });
+  const t = new THREE.Texture(img); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+  return sprMats[key] = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.12, transparent: true, side: THREE.DoubleSide, toneMapped: false, color: 0xe9e9e9 });          // حواف ناعمة بدل المدرّجة
 }
 function makeSprite(key) {
   const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
@@ -755,7 +755,7 @@ function updateSprites() {
 const palms = []; let palmMat, palmDepth;
 function palm(x, z, scale) {
   if (!palmMat) {
-    const t = new THREE.Texture(IMG.palm || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true;
+    const t = new THREE.Texture(IMG.palm || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
     palmMat = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, toneMapped: false, color: 0xd2d2d2 });
     palmDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: 0.45, side: THREE.DoubleSide });
   }
@@ -1232,7 +1232,7 @@ function plateMaterial() {
   g.fillStyle = '#111'; g.fillRect(0, 0, 416, 104); g.fillStyle = '#f6c915'; g.fillRect(5, 5, 406, 94); g.fillStyle = '#c8102e'; g.fillRect(300, 12, 104, 80);
   g.fillStyle = '#111'; g.font = '900 78px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('000', 152, 56);
   g.fillStyle = '#fff'; g.font = '700 34px Cairo, Arial, sans-serif'; g.direction = 'rtl'; g.fillText('عُمان', 352, 54);
-  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, side: THREE.DoubleSide });
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); return new THREE.MeshBasicMaterial({ map: t, toneMapped: false, side: THREE.DoubleSide });
 }
 /* مجسمات 3D حقيقية للسيارات (ملفات glb) – الكفرات تنفصل وتدور */
 const MODELS = { 0: { f: 'm_fj40.glb', wr: 0.42, flip: 1, pf: 0.56, pr: 0.6, L: 4.0, paint: 0xb89b6a, paintName: /^mat0\.041$/ }, 1: { f: 'm_lc200.glb', flip: 1, pf: 0.55, pr: 0.98 }, 2: { f: 'm_es2.glb', flip: 1, pf: 0.36, pr: 0.8, paint: 0x18234a, paintName: /^ChromeRl1Mtl$/ }, 3: { f: 'm_hilux.glb', rot: -Math.PI / 2, pf: 0.6, pr: 0.6, paint: 0xf2f2ee, paintName: /lgtbdy_body$/ }, 4: { f: 'm_elantra.glb', pf: 0.33, pr: 0.42 }, 5: { f: 'm_lx.glb', flip: 1, pf: 0.5, pr: 0.85 }, 6: { f: 'm_patrol.glb', flip: 1, pf: 0.55, pr: 0.95 }, 7: { f: 'm_camry20.glb', flip: 1, pf: 0.38, pr: 0.8, paint: 0x5a0c10 } };   // pf/pr: ارتفاع اللوحة قدّام وورا
@@ -1347,7 +1347,7 @@ function pathAt(s, out) {
 let player;
 function buildWorld() {
   buildTextures();
-  const photo = (k) => { const t = new THREE.Texture(IMG[k] || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const photo = (k) => { const t = new THREE.Texture(IMG[k] || document.createElement('canvas')); t.encoding = THREE.sRGBEncoding; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; };
   T.shelves = [photo('shelf1'), photo('shelf2')];
   const tile = (k) => { const t = photo(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
   if (IMG.asphalt) T.asphalt = tile('asphalt');
@@ -2089,17 +2089,18 @@ function resize() {
 addEventListener('resize', resize);
 
 // لو الجهاز ضعيف نخفف الجودة تلقائياً
-let prev = 0, fAcc = 0, fN = 0, stage = 0;
+let prev = 0, fAcc = 0, fN = 0, stage = 0, slowN = 0, fStart = 0;
 function frame(t) {
   const raw = (t - prev) / 1000 || 0.016; prev = t;
-  fAcc += raw; fN++;
-  if (fAcc > 2.5) {
-    const fps = fN / fAcc; fAcc = fN = 0;
-    if (fps < 26 && stage < 3 && !window.__noDegrade) {
-      stage++;
-      if (stage === 1) renderer.setPixelRatio(Math.min(DPR, 1.4));
+  if (!fStart) fStart = t;
+  if (raw < 0.25 && t - fStart > 12000 && !document.hidden) { fAcc += raw; fN++; } else if (raw >= 0.25) { fAcc = fN = 0; }      // ما نحسب وقت التحميل ولا لما التطبيق في الخلفية
+  if (fAcc > 3) {
+    const fps = fN / fAcc; fAcc = fN = 0; slowN = fps < 24 ? slowN + 1 : 0;
+    if (slowN >= 2 && stage < 3 && !window.__noDegrade) {          // بطيء مرتين ورا بعض: نخفف درجة، وما ننزل تحت جودة واضحة
+      stage++; slowN = 0;
+      if (stage === 1) renderer.setPixelRatio(Math.min(DPR, 1.6));
       if (stage === 2) { sun.castShadow = false; hemi.intensity = 0.7; }
-      if (stage === 3) renderer.setPixelRatio(1);
+      if (stage === 3) renderer.setPixelRatio(Math.min(DPR, 1.3));
       resize();
     }
   }
