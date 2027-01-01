@@ -1054,7 +1054,7 @@ const newYear = () => Math.ceil((NY_AT - Date.now()) / 1000);                   
 function nyText() { const s = newYear(); if (s <= 0) { if (!nyDone) { nyDone = true; toast('دخل عام 2027! كل عام وأنتم بخير'); } return '<b>عام 2027 سعيد · كل عام وأنتم بخير</b>'; }
   const p2 = n => (n < 10 ? '0' : '') + n; return 'باقي على عام 2027: <b>' + p2(s / 3600 | 0) + ':' + p2((s / 60 | 0) % 60) + ':' + p2(s % 60) + '</b>'; }
 function updateFest(dt) {
-  tvTick();
+  tvTick(); engTick(dt);
   if (festWheel && !festWheel.userData.spin) festWheel.rotation.x += dt * 0.5;
   fwT -= dt;
   if (fwT <= 0) { fwT = newYear() <= 0 ? 0.3 + Math.random() * 0.5 : 1.2 + Math.random() * 1.6; const f = FIRE.find(q => q.life > 1.8); if (f) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const ox = state.x + d.x * 70 + (Math.random() - 0.5) * 40, oz = state.z + d.z * 70 + (Math.random() - 0.5) * 30, oy = 20 + Math.random() * 10, a = f.pts.geometry.attributes.position.array;
@@ -1576,6 +1576,29 @@ function talkKind(name) {
 }
 const talkEl = document.getElementById('talk'), voice = { el: null, ok: false, timer: 0, room: null, last: {} };
 const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+/* ---------- صوت السيارة: تشغيل + مكينة تعلى مع السرعة + طفي (مصنوع بالكود، بدون ملفات) ---------- */
+const eng = { ac: null, on: null, rev: 0, nodes: null };
+function engCtx() { if (!eng.ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { eng.ac = new AC(); } catch (e) { return null; } } if (eng.ac.state === 'suspended') eng.ac.resume().catch(() => {}); return eng.ac; }
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, engCtx, true);
+function engNoise(ac, dur) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(); n.buffer = b; return n; }
+function engStart(crank) { const ac = engCtx(); if (!ac || eng.nodes) return; const t = ac.currentTime, out = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(), trem = ac.createGain();
+  o1.type = 'sawtooth'; o2.type = 'square'; g2.gain.value = 0.35; lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 1.2; lfo.type = 'sine'; lg.gain.value = 0.35; trem.gain.value = 0.65;
+  o1.connect(trem); o2.connect(g2); g2.connect(trem); lfo.connect(lg); lg.connect(trem.gain); trem.connect(lp); lp.connect(out); out.connect(ac.destination);
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.11, t + (crank ? 0.75 : 0.25)); o1.start(); o2.start(); lfo.start();
+  eng.nodes = { out, lp, o1, o2, lfo }; eng.rev = crank ? 1 : 0; eng.t0 = t + (crank ? 0.6 : 0);
+  if (crank) { const n = engNoise(ac, 0.62), bp = ac.createBiquadFilter(), g = ac.createGain(), ch = ac.createOscillator(), cg = ac.createGain();      // السلف: صوت متقطع قبل ما تشتغل
+    bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 2; g.gain.value = 0.0; ch.type = 'square'; ch.frequency.value = 13; cg.gain.value = 0.09; ch.connect(cg); cg.connect(g.gain);
+    n.connect(bp); bp.connect(g); g.connect(ac.destination); n.start(t); ch.start(t); ch.stop(t + 0.62); } }
+function engStop() { const ac = eng.ac, n = eng.nodes; if (!ac || !n) return; eng.nodes = null; const t = ac.currentTime; n.out.gain.cancelScheduledValues(t); n.out.gain.setValueAtTime(Math.max(0.0001, n.out.gain.value), t); n.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  n.o1.frequency.setTargetAtTime(22, t, 0.12); n.o2.frequency.setTargetAtTime(11, t, 0.12); for (const o of [n.o1, n.o2, n.lfo]) o.stop(t + 0.45);
+  const d = engNoise(ac, 0.12), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 260; g.gain.setValueAtTime(0.28, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42); d.connect(f); f.connect(g); g.connect(ac.destination); d.start(t + 0.3); }   // طبة الباب
+function engTick(dt) { const v = state.car || state.ride || null;
+  if (v !== eng.on) { if (eng.on) engStop(); eng.on = v; if (v) engStart(!!state.car); }
+  const n = eng.nodes; if (!n || !v) return; const ac = eng.ac, sp = Math.abs(v.speed || 0), gr = Math.min(3, Math.floor(sp / 8)), fr = Math.min(1, (sp - gr * 8) / 8);
+  eng.rev = Math.max(0, eng.rev - dt * 1.6); const thr = state.car && (drive.gas || keys.ArrowUp || keys.KeyW) ? 1 : 0;
+  const f = 44 + fr * 52 + gr * 7 + eng.rev * 45 * (ac.currentTime > eng.t0 ? 1 : 0) + thr * 6, t = ac.currentTime;
+  n.o1.frequency.setTargetAtTime(f, t, 0.08); n.o2.frequency.setTargetAtTime(f / 2, t, 0.08); n.lfo.frequency.setTargetAtTime(f / 4, t, 0.08); n.lp.frequency.setTargetAtTime(380 + f * 5 + thr * 250, t, 0.1);
+  if (t > eng.t0 + 0.2) n.out.gain.setTargetAtTime(0.085 + thr * 0.035 + Math.min(0.03, sp * 0.0015), t, 0.15); }
 function voiceUnlock() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';          // آيفون: الصوت يطلع حتى لو الجوال صامت
