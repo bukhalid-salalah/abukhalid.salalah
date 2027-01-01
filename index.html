@@ -1391,7 +1391,7 @@ function updateFoot(dt, fwd, turn) {
   state.y += (raised - state.y) * Math.min(1, dt * 14);
   const u = player.userData, mv = Math.abs(state.speed) / 5.2;
   u.phase += dt * 9 * mv;
-  if (u.s.userData.key === 'people') { setFrame(u.s, SPR.npc[1][net.me.look - 1], NPC_PPM[1], false); u.s.position.y = mv > 0.08 ? Math.abs(Math.sin(u.phase * 1.6)) * 0.05 : 0; }
+  if (u.s.userData.key === 'people') { setWalker(u.s, SPR.npc[1][net.me.look - 1], NPC_PPM[1]); u.wk = (u.wk || 0) + ((mv > 0.08 ? 1 : 0) - (u.wk || 0)) * Math.min(1, dt * 10); animWalker(u.s, u.phase * 1.25, u.wk); }
   else setFrame(u.s, SPR.ak[0][mv > 0.08 ? [1, 2, 3, 2][Math.floor(u.phase) % 4] : 0], AK_PPM, false);
   player.position.set(state.x, state.y, state.z);
 }
@@ -1687,11 +1687,22 @@ function netDrop(id) { const o = net.others[id]; if (!o) return; scene.remove(o.
 function netCount() { const el = document.getElementById('netInfo'); if (el) el.textContent = !NET_ON ? '' : net.up ? 'أونلاين · معك ' + Object.keys(net.others).length + ' لاعب' : (net.me ? 'جاري الاتصال…' : ''); }
 function netFace(o, dx, dz, moving, dt) {                      // يختار صورة قدّام أو ورا حسب اتجاه اللاعب والكاميرا
   const front = Math.sin(o.th) * dx + Math.cos(o.th) * dz < 0 ? 1 : 0;      // th مثل اللاعب: يمشي باتجاه (-sin, -cos)
-  let key, fr, ppm; if (o.look === 0) { if (front) { key = 'akwave'; fr = AKW; ppm = AKW[3] / 1.72; } else { key = 'akback'; o.phase += dt * 9 * (moving ? 1 : 0); fr = SPR.ak[0][moving ? [1, 2, 3, 2][Math.floor(o.phase) % 4] : 0]; ppm = AK_PPM; } }
+  let key, fr, ppm; if (o.look === 0) { if (front) { key = 'akwave'; fr = AKW; ppm = AKW[3] / 1.72; } else { key = 'akback'; o.phase += dt * 9 * (moving ? 1 : 0); fr = SPR.ak[0][(o.mv || 0) > 0.4 ? [1, 2, 3, 2][Math.floor(o.phase) % 4] : 0]; ppm = AK_PPM; } }
   else { key = 'people'; fr = SPR.npc[front ? 0 : 1][o.look - 1]; ppm = NPC_PPM[front ? 0 : 1]; }
-  if (o.key !== key) { if (o.s) o.man.remove(o.s); o.s = makeSprite(key); o.man.add(o.s); o.key = key; }
-  setFrame(o.s, fr, ppm, false); o.s.rotation.y = Math.atan2(dx, dz);
+  if (o.key !== key) { if (o.s) o.man.remove(o.s); o.s = key === 'akback' ? makeSprite(key) : makeWalker(key); o.man.add(o.s); o.key = key; }
+  o.mv = (o.mv || 0) + ((moving ? 1 : 0) - (o.mv || 0)) * Math.min(1, dt * 8);
+  if (key === 'akback') setFrame(o.s, fr, ppm, false); else { o.wp = (o.wp || 0) + dt * 7.5 * o.mv; setWalker(o.s, fr, ppm); animWalker(o.s, o.wp, o.mv); }
+  o.s.rotation.y = Math.atan2(dx, dz);
 }
+// مشي الشخصيات: الجسم يطلع وينزل ويتمايل، والرجلين تتبادل الخطوة
+function makeWalker(key) { const g = new THREE.Group(), parts = [0, 1, 2].map(i => { const m = makeSprite(key); if (i) m.position.z = -0.004; g.add(m); return m; }); g.userData = { key, parts, f: '' }; return g; }
+function setWalker(g, r, ppm) {
+  const u = g.userData, k = r[0] + '_' + r[1]; if (u.f === k) return; u.f = k; const F = Math.round(r[3] * 0.1), hw = Math.round(r[2] / 2);
+  setFrame(u.parts[0], [r[0], r[1], r[2], r[3] - F + 3], ppm, false); u.by = (F - 3) / ppm; u.parts[0].position.y = u.by;
+  setFrame(u.parts[1], [r[0], r[1] + r[3] - F, hw, F], ppm, false); u.parts[1].position.x = -(r[2] - hw) / 2 / ppm;
+  setFrame(u.parts[2], [r[0] + hw, r[1] + r[3] - F, r[2] - hw, F], ppm, false); u.parts[2].position.x = hw / 2 / ppm;
+}
+function animWalker(g, ph, mv) { const u = g.userData, q = Math.sin(ph); u.parts[0].position.y = u.by + Math.abs(q) * 0.035 * mv; g.rotation.z = q * 0.035 * mv; u.parts[1].position.y = Math.max(0, q) * 0.085 * mv; u.parts[2].position.y = Math.max(0, -q) * 0.085 * mv; }
 const AKW = [0, 0, 500, 900];
 // شخصية أبو خالد لصاحب اللعبة بس: الرمز ما ينكتب هنا، بس بصمته
 const OWNER_HASH = '03afde8e5813246c0a8ccb914a54b4000c7cdfa72ffca1bc39245ec8220c4ef6';
@@ -1717,7 +1728,7 @@ function netTick(dt) {
 }
 function netApplyLook() {                                       // شكلي أنا في اللعبة
   const u = player.userData, look = net.me ? net.me.look : 0, key = look === 0 ? 'akback' : 'people'; if (u.s.userData.key === key) { u.s.userData.f = -1; return; }
-  player.remove(u.s); u.s = makeSprite(key); player.add(u.s);
+  player.remove(u.s); u.s = key === 'people' ? makeWalker(key) : makeSprite(key); player.add(u.s);
 }
 function netPanel() {
   if (!NET_ON) return; const box = document.getElementById('me'); box.style.display = 'flex'; const inp = box.querySelector('input'), row = box.querySelector('.looks'); let pick = net.me ? net.me.look : (isOwner() ? 0 : 3); if (pick === 0 && !isOwner()) pick = 3; inp.value = net.me ? net.me.name : '';
