@@ -141,7 +141,7 @@
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
 <div id="luck"><div class="box"><div class="w"></div></div></div>
-<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads3.mp4" preload="none" controls playsinline style="max-width:96vw;max-height:74vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
+<div id="vid" style="display:none;position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.88);flex-direction:column;align-items:center;justify-content:center;gap:14px"><video id="vidEl" src="ads4.mp4" preload="none" controls playsinline style="max-width:96vw;max-height:74vh;border-radius:14px;background:#000"></video><button id="vidClose" style="font:900 20px Cairo,sans-serif;background:#e63946;color:#fff;border:3px solid #1b1b1b;border-radius:14px;box-shadow:0 5px 0 #1b1b1b;padding:8px 34px">رجوع</button></div>
 <div id="ads">
   <div class="card">
     <header>
@@ -193,10 +193,10 @@ const INSTA = 'abukhalid.salalah';
 const SERVICES = [
   { h: 'لوحات الإعلان في القرية' },
   { n: 'لوحة صغيرة', p: '5 ريال في الأسبوع', d: 'إعلانك على لوحة صغيرة في القرية لمدة أسبوع.' },
-  { n: 'لوحة كبيرة + محلك', p: '10 ريال في الأسبوع', d: 'إعلانك على لوحة كبيرة، ونضيف محلك في القرية باسمه وشكله، لمدة أسبوع.' },
+  { n: 'لوحة كبيرة + محلك', p: '10 ريال في الأسبوع', d: 'إعلانك على لوحة كبيرة، ونضيف محلك داخل اللعبة باسمه وشكله، لمدة أسبوع.' },
   { h: 'إعلان كرتون مع اللوحة والمحل' },
-  { n: 'كرتون + لوحة صغيرة + محلك', p: '20 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد، ولوحة صغيرة، ومحلك في القرية، لمدة أسبوع.' },
-  { n: 'كرتون + لوحة كبيرة + محلك', p: '25 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد، ولوحة كبيرة، ومحلك في القرية، لمدة أسبوع.' }
+  { n: 'كرتون + لوحة صغيرة + محلك', p: '20 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد (فيديو واحد، مرة واحدة)، ولوحة صغيرة ومحلك داخل اللعبة لمدة أسبوع.' },
+  { n: 'كرتون + لوحة كبيرة + محلك', p: '25 ريال في الأسبوع', d: 'ريل كرتوني من أبو خالد (فيديو واحد، مرة واحدة)، ولوحة كبيرة ومحلك داخل اللعبة لمدة أسبوع.' }
 ];
 
 // اللوحات الإعلانية على الأعمدة (غيّر النص إذا انباعت المساحة)
@@ -882,7 +882,7 @@ function drawAdBoard(g, Wc, Hc) {
 let tvTexC = null;
 function tvTexture() {            // فيديو الخدمات (بدون صوت) على شاشة المكتب وشاشة الشارع
   if (tvTexC) return tvTexC;
-  tvVid = document.createElement('video'); tvVid.src = 'ads3.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
+  tvVid = document.createElement('video'); tvVid.src = 'ads4.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
   tvTexC = new THREE.VideoTexture(tvVid); tvTexC.encoding = THREE.sRGBEncoding; return tvTexC;
 }
 let tvOn = false;
@@ -1556,7 +1556,7 @@ function menuShow(name) {
     ops.appendChild(bt);
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
-    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads3.mp4')); ops.appendChild(b2);
+    const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads4.mp4')); ops.appendChild(b2);
     const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village2.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
