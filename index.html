@@ -1709,7 +1709,7 @@ const ORDER_R = { cafe: ['o_kumar', 'حاضر أرباب، الحين يجهز.'
 const game = { money: 10, bag: {}, food: 0.8 };
 try { const sv = JSON.parse(localStorage.getItem('akGame') || 'null'); if (sv && typeof sv.money === 'number') { game.money = sv.money; game.bag = sv.bag || {}; game.day = sv.day || null; if (typeof sv.food === 'number') game.food = sv.food; } } catch (e) {}
 const walletEl = document.getElementById('wallet'), menuEl = document.getElementById('menu'), toastEl = document.getElementById('toast');
-const FULL_SECS = 420, FOOD_SHOPS = ['سوبرماركت', 'بقالة الخير', 'فواكه وجوز الهند', 'حلوى عمانية', 'سمك طازج', 'خضار وفواكه', 'عسل الجبل'];   // يجوع بعد 7 دقايق لعب
+const FULL_SECS = 1200, FOOD_SHOPS = ['سوبرماركت', 'بقالة الخير', 'فواكه وجوز الهند', 'حلوى عمانية', 'سمك طازج', 'خضار وفواكه', 'عسل الجبل'];   // يجوع بعد 20 دقيقة لعب
 const starving = () => game.food <= 0; let foodPc = -1, foodSave = 0, hungryMsg = 0;
 const isFood = name => { const sh = SHOPS.find(q => name.indexOf(q.n) === 0 || q.n.indexOf(name) === 0); return (sh && sh.t === 'food') || FOOD_SHOPS.indexOf(name) >= 0; };
 function drawWallet() { const pc = Math.round(game.food * 100); walletEl.innerHTML = 'الفلوس: ' + (game.money >= 10000 ? game.money.toLocaleString('en-US') : game.money) + ' ريال<small class="' + (pc < 20 ? 'low' : '') + '">الشبع <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪</small>'; }
