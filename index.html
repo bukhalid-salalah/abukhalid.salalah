@@ -1437,16 +1437,16 @@ function updateCamera(dt) {
 }
 // ---------- الكلام بالصوت داخل المحلات ----------
 const TALK = {
-  cafe: ['السلام عليكم، عطني كرك واحد لو سمحت.', 'وعليكم السلام أبو خالد، الحين كرك يجهز، دقيقة بس.'],
+  cafe: ['السلام عليكم.', 'وعليكم السلام أبو خالد.'],
   food: ['السلام عليكم، ايش عندكم اليوم؟ أنا جوعان.', 'وعليكم السلام، حياك أبو خالد. كل شي جاهز وحار، تفضل استريح.'],
-  market: ['السلام عليكم، كم سعر هذا؟', 'وعليكم السلام، حياك أبو خالد. لك انت سعر خاص، لا تشيل هم.'],
-  grocery: ['السلام عليكم، كم سعر هذا؟', 'وعليكم السلام أرباب، كل شي موجود، تفضل.'],
-  barber: ['السلام عليكم، أبغى أحلق وأضبط اللحية.', 'حياك أبو خالد، تفضل استريح على الكرسي، دقايق ونبدأ.'],
+  market: ['السلام عليكم.', 'وعليكم السلام، حياك أبو خالد.'],
+  grocery: ['السلام عليكم.', 'وعليكم السلام أرباب، كل شي موجود، تفضل.'],
+  barber: ['السلام عليكم.', 'حياك أبو خالد، تفضل استريح على الكرسي، دقايق ونبدأ.'],
   service: ['السلام عليكم، متى يجهز شغلي؟', 'وعليكم السلام أبو خالد، باكر إن شاء الله يكون جاهز.'],
   office: ['السلام عليكم، في أراضي جديدة للبيع؟', 'وعليكم السلام، عندنا عروض جديدة وزينة، تفضل استريح.'],
   own: ['السلام عليكم، كيف الشغل اليوم؟', 'وعليكم السلام أبو خالد، الشغل تمام والزباين كثير اليوم.'],
 };
-const TALK_A = { grocery: 'market' };
+const TALK_A = { grocery: 'salam', market: 'salam', cafe: 'salam', barber: 'salam' }, TALK_R = { market: 'market2', cafe: 'cafe2' };   // الدخول سلام بس، الطلب والسعر لما يختار الغرض
 function talkKind(name) {
   if (name === OFFICE_NAME) return 'own';
   const sh = SHOPS.find(q => q.n === name); if (!sh) return null;
@@ -1639,7 +1639,7 @@ function talkUpdate(room) {
   const kind = name && talkKind(name), now = performance.now(); if (!kind) return;
   if (voice.last[name] && now - voice.last[name] < 15000) return; voice.last[name] = now;
   const token = voice.token, T = TALK[kind];
-  voice.timer = setTimeout(() => say('a_' + (TALK_A[kind] || kind), T[0], true, token).then(() => say('r_' + kind, T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }), 500);
+  voice.timer = setTimeout(() => say('a_' + (TALK_A[kind] || kind), T[0], true, token).then(() => say('r_' + (TALK_R[kind] || kind), T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }), 500);
 }
 const vidBox = document.getElementById('vid'), vidEl = document.getElementById('vidEl');
 function vidOpen(src) { state.panel = true; talkStop(); voice.token = (voice.token || 0) + 1; if (typeof src === 'string' && vidEl.getAttribute('src') !== src) vidEl.setAttribute('src', src); vidBox.style.display = 'flex'; try { vidEl.currentTime = 0; } catch (e) {} const pr = vidEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
