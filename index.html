@@ -457,7 +457,7 @@ const rooms = [];      // داخل المباني
 const doors = [];      // فتحات الأبواب
 const blocks = [];     // أثاث [x0,x1,z0,z1]
 const posts = [];      // أعمدة ونخيل [x,z,r]
-const places = [];     // أسماء الواجهات
+const places = [], homes = [];     // أسماء الواجهات + البيوت اللي يوصل لها التوصيل والتاكسي
 const vehicles = [];
 const inRect = (r, x, z, m) => x >= r.x0 + m && x <= r.x1 - m && z >= r.z0 + m && z <= r.z1 - m;
 function roomAt(x, z) { for (const r of rooms) if (inRect(r, x, z, 0)) return r; return null; }
@@ -596,6 +596,7 @@ function buildExtra() {
     for (const ex of [-1, 1]) { sbox(wall, 4.6, 1.7, 0.3, xc + ex * 4.2, 0.85, wz); sbox(trim, 0.5, 2.1, 0.5, xc + ex * 1.7, 1.05, wz); }
     palm(xc + s * 6.6, ZE + t * (HS_FRONT + 1.6), 0.7 + (hi % 3) * 0.08);
     if (hi % 2 === 0) { const lx = xc - s * 6.8, lz = ZE + t * (HS_HALF + 0.5); scyl(steel, 0.06, 0.1, 6.5, lx, 3.25, lz, 8); sbox(glowMat(0xfff6df, 1.2), 0.5, 0.12, 0.5, lx, 6.5, lz); posts.push([lx, lz, 0.14]); }
+    homes.push({ house: true, x: xc, t, side: s, z: ZE, name: 'بيت رقم ' + (hi + 1) });
     hi++;
   }
   // ===== ساحة القرية =====
@@ -1759,16 +1760,19 @@ function doWork(it) {
 { const jb = document.getElementById('jobBtn'); jb.addEventListener('click', () => { jb.classList.toggle('on', document.body.classList.toggle('jobopen')); }); }
 const jobEl = document.getElementById('job'); let job = null, fare = null, beacon = null, jobTxt = '';
 const shopPlaces = () => places.filter(p => MENU[p.name] || Object.keys(MENU).some(q => p.name.indexOf(q) === 0));
+const destPlaces = () => shopPlaces().concat(homes);          // المحلات والبيوت
+const placeDist = (a, b) => a.house && b.house ? Math.abs(a.x - b.x) : a.house ? Math.abs(b.z - ZE) + Math.abs(a.x) : b.house ? Math.abs(a.z - ZE) + Math.abs(b.x) : Math.abs(a.z - b.z);
+const placeX = p => p.house ? p.x : p.side * 6, placeZ = p => p.house ? ZE + p.t * 3 : p.z;
 function setBeacon(p, col) {
   if (!beacon) { beacon = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })), r = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.3, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); c.position.y = 4.5; r.rotation.x = -Math.PI / 2; r.position.y = 0.3; beacon.add(c); beacon.add(r); scene.add(beacon); }
-  beacon.visible = !!p; if (p) { beacon.position.set(p.side * (ROAD_HALF - 1.6), 0, p.z); beacon.children.forEach(m => m.material.color.setHex(col)); }
+  beacon.visible = !!p; if (p) { if (p.house) beacon.position.set(p.x, 0, ZE + p.t * (HS_HALF - 1.5)); else beacon.position.set(p.side * (ROAD_HALF - 1.6), 0, p.z); beacon.children.forEach(m => m.material.color.setHex(col)); }
 }
-function atPlace(p) { const v = state.car; return Math.abs(state.z - p.z) < 5.5 && state.x * p.side > 1.5 && (!v || Math.abs(v.speed) < 2.5); }
+function atPlace(p) { const v = state.car, slow = !v || Math.abs(v.speed) < 2.5; if (p.house) return slow && Math.abs(state.x - p.x) < 5.5 && (state.z - ZE) * p.t > -1.5 && Math.abs(state.z - ZE) < HS_FRONT + 2; return Math.abs(state.z - p.z) < 5.5 && state.x * p.side > 1.5 && slow; }
 function startDelivery(name) {
   if (hungryBlock()) return;
   if (job) { toast('عندك شغل ما خلص، خلصه أول', true); return; }
-  const from = places.find(p => p.name === name), all = shopPlaces().filter(p => from && Math.abs(p.z - from.z) > 45); if (!all.length) return;
-  const to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - from.z), pay = Math.max(10, Math.round(d / 6)), secs = Math.round(35 + d / 2.2);
+  const from = places.find(p => p.name === name), all = destPlaces().filter(p => from && placeDist(p, from) > 45); if (!all.length) return;
+  const to = all[Math.floor(Math.random() * all.length)], d = placeDist(to, from), pay = Math.max(10, Math.round(d / 6)), secs = Math.round(35 + d / 2.2);
   job = { kind: 'delivery', to, pay, end: performance.now() + secs * 1000 }; setBeacon(to, 0xffd84a); toast('خذ الطلب ووصّله إلى ' + to.name);
 }
 function newFare() { const all = shopPlaces(); if (!all.length) return; const at = all[Math.floor(Math.random() * all.length)];
@@ -1785,7 +1789,7 @@ function updateJobs() {
   } else if (fare && !fare.wait && fare.at) {
     const p = fare.at, v = state.car;
     if (v && Math.abs(v.speed) < 1.5 && Math.hypot(v.x - fare.g.position.x, v.z - fare.g.position.z) < 6.5) {
-      const all = shopPlaces().filter(q => Math.abs(q.z - p.z) > 45), to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - p.z);
+      const all = destPlaces().filter(q => placeDist(q, p) > 45), to = all[Math.floor(Math.random() * all.length)], d = placeDist(to, p);
       fare.wait = true; fare.g.visible = false; job = { kind: 'taxi', to, pay: Math.max(8, Math.round(d / 7)), end: now + Math.round(30 + d / 2.2) * 1000 }; setBeacon(to, 0x52e08a); toast('الزبون: وصلني ' + to.name + ' لو سمحت');
     } else txt = 'زبون تاكسي عند <b>' + p.name + '</b>';
     if (!job) { if (!beacon || !beacon.visible || beacon.userData.p !== p) { setBeacon(p, 0x52e08a); beacon.userData.p = p; } }
@@ -2030,7 +2034,7 @@ function mapTick() {
   const put = (e, x, z, on) => { e.style.display = on ? 'block' : 'none'; if (on) { e.style.left = 'calc(50% + ' + Math.max(-22, Math.min(22, x * 3)) + 'px)'; e.style.top = mapY(z) + 'px'; } };
   put(mapMk.me, state.x, state.z, true); put(mapMk.ks, KIOSK[0], KIOSK[1], true);
   put(mapMk.tx, fare && fare.at ? fare.at.side * 6 : 0, fare && fare.at ? fare.at.z : 0, !!(fare && fare.at && !fare.wait && !job));
-  put(mapMk.jb, job ? job.to.side * 6 : 0, job ? job.to.z : 0, !!job);
+  put(mapMk.jb, job ? placeX(job.to) : 0, job ? placeZ(job.to) : 0, !!job);
 }
 document.getElementById('mapBtn').addEventListener('click', () => mapShow(true)); mapEl.querySelector('.x').addEventListener('click', () => mapShow(false)); mapEl.addEventListener('click', e => { if (e.target === mapEl) mapShow(false); });
 function updateHud() {
