@@ -29,7 +29,7 @@ export class Room extends DurableObject {
 
   // ===== البيوت: 20 بيت، كل واحد له صاحب (اسم + مفتاح سري) وسعر بيع =====
   async loadOwn() { if (!this.own) { this.own = (await this.ctx.storage.get('own')) || { h: [], cr: {} }; for (let i = 0; i < HOMES; i++) if (!this.own.h[i]) this.own.h[i] = null; this.own.h.length = HOMES; } }
-  ownList(key) { return JSON.stringify(['o', 'l', this.own.h.map(x => x ? [x.n, x.p, key && x.k === key ? 1 : 0] : 0)]); }
+  ownList(key) { return JSON.stringify(['o', 'l', this.own.h.map(x => x ? [x.n, x.p, key && x.k === key ? 1 : 0, x.c ? 1 : 0] : 0)]); }
   ownCast() { for (const s of this.ctx.getWebSockets()) { try { s.send(this.ownList((s.deserializeAttachment() || {}).k || '')); } catch (e) {} } }
   async ownPay(key) { const amt = this.own.cr[key]; if (!(amt > 0)) return; let sent = false; for (const s of this.ctx.getWebSockets()) { if (((s.deserializeAttachment() || {}).k) !== key) continue; try { s.send(JSON.stringify(['o', 'cr', amt])); sent = true; } catch (e) {} break; } if (sent) delete this.own.cr[key]; }
   async house(ws, m, r, now) {
@@ -41,6 +41,12 @@ export class Room extends DurableObject {
     if (op === 'buy') { const price = cur ? cur.p : BASE(i); if ((cur && (cur.k === att.k || !(cur.p > 0))) || m[3] !== price) return reply(false, 0, 'no'); if (mine >= 3) return reply(false, 0, 'max');
       if (cur) this.own.cr[cur.k] = (this.own.cr[cur.k] || 0) + price; h[i] = { n: name(m[4]), k: att.k, p: 0 }; reply(true, price); if (cur) await this.ownPay(cur.k); }
     else if (op === 'sell') { const p = m[3]; if (!cur || cur.k !== att.k || !Number.isInteger(p) || p < 0 || p > 999999) return reply(false); cur.p = p; reply(true, p); }
+    else if (op === 'in') {                      // دخول البيت: صاحبه، أو اللي معه الرمز
+      if (cur && cur.k === att.k) return reply(true);
+      if (now < (r.lock || 0)) return reply(false, 0, 'wait');
+      if (cur && cur.c && typeof m[3] === 'string' && m[3] === cur.c) { r.bad = 0; return reply(true); }
+      r.bad = (r.bad || 0) + 1; if (r.bad >= 5) { r.bad = 0; r.lock = now + 60000; } return reply(false, 0, 'code'); }
+    else if (op === 'code') { const c = m[3]; if (!cur || cur.k !== att.k || typeof c !== 'string' || !/^(\d{4})?$/.test(c)) return reply(false); cur.c = c; reply(true, c ? 1 : 0); }
     else if (op === 'drop') { if (!cur || cur.k !== att.k) return reply(false); h[i] = null; reply(true, Math.floor(BASE(i) / 2)); }
     else return;
     await this.ctx.storage.put('own', this.own); this.ownCast();
@@ -50,7 +56,7 @@ export class Room extends DurableObject {
 
   async webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > 1500) return;
-    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0, o: r ? r.o : 0, g: r ? r.g : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
+    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0, o: r ? r.o : 0, g: r ? r.g : 0, bad: r ? r.bad : 0, lock: r ? r.lock : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
     if (Array.isArray(m) && m[0] === 'q') { try { ws.send(JSON.stringify(['q', m[1]])); } catch (e) {} return; }      // قياس سرعة الاتصال
     if (Array.isArray(m) && m[0] === 'o') return this.house(ws, m, r, now);

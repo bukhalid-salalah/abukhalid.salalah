@@ -124,10 +124,10 @@
   #job { top: 64px; right: 8px; max-width: 72vw; } body:not(.jobopen) #job { display: none !important; }
   #toast { top: 44px; }
   #house { position: fixed; inset: 0; z-index: 14; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
-  #house .pn { width: min(92vw, 380px); background: #123c46; border-radius: 18px; padding: 14px 12px; box-sizing: border-box; text-align: center; color: #fff; font: 700 14px/1.7 Cairo, sans-serif; direction: rtl; }
+  #house .pn { max-height: 92vh; overflow: auto; width: min(92vw, 380px); background: #123c46; border-radius: 18px; padding: 14px 12px; box-sizing: border-box; text-align: center; color: #fff; font: 700 14px/1.7 Cairo, sans-serif; direction: rtl; }
   #house h3 { margin: 0 0 6px; color: #ffd84a; font: 900 19px Cairo, sans-serif; } #house p { margin: 4px 0 10px; }
   #house button { display: block; width: 100%; margin-top: 8px; border: 0; border-radius: 12px; padding: 9px; font: 900 15px Cairo, sans-serif; background: #ffd84a; color: #1b1b1b; } #house button.g { background: #52e08a; } #house button.r { background: #ff6a5a; color: #fff; } #house button.x { background: #5a6570; color: #fff; }
-  #house input { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 8px 12px; font: 800 17px Cairo, sans-serif; text-align: center; direction: ltr; }
+  #house input { margin-top: 8px; width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 8px 12px; font: 800 17px Cairo, sans-serif; text-align: center; direction: ltr; }
   #me { position: fixed; inset: 0; z-index: 15; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
   #me .pn { width: min(94vw, 420px); max-height: 94vh; overflow: auto; background: #123c46; border-radius: 18px; padding: 14px 12px; box-sizing: border-box; text-align: center; color: #fff; font: 600 13px Cairo, sans-serif; }
   #me h3 { margin: 0 0 10px; color: #ffd84a; font: 900 18px Cairo, sans-serif; } #me p { margin: 8px 0 0; opacity: .75; font-size: 11px; }
@@ -494,6 +494,7 @@ function walkable(x, z) {
   return true;
 }
 function camFree(x, z) {
+  if (z > 120) { for (const r of rooms) if (r.home !== undefined && inRect(r, x, z, 0.15)) return true; return false; }
   if (z > 0 || z < STREET_END) return true;
   if (Math.abs(x) <= FRONT_X - 0.25) return true;
   for (const d of doors) if (inRect(d, x, z, -0.15)) return true;
@@ -612,7 +613,24 @@ function buildExtra() {
     for (const ex of [-1, 1]) { sbox(wall, 4.6, 1.7, 0.3, xc + ex * 4.2, 0.85, wz); sbox(trim, 0.5, 2.1, 0.5, xc + ex * 1.7, 1.05, wz); }
     palm(xc + s * 6.6, ZE + t * (HS_FRONT + 1.6), 0.7 + (hi % 3) * 0.08);
     if (hi % 2 === 0) { const lx = xc - s * 6.8, lz = ZE + t * (HS_HALF + 0.5); scyl(steel, 0.06, 0.1, 6.5, lx, 3.25, lz, 8); sbox(glowMat(0xfff6df, 1.2), 0.5, 0.12, 0.5, lx, 6.5, lz); posts.push([lx, lz, 0.14]); }
-    homes.push({ house: true, x: xc, t, two, side: s, z: ZE, name: 'بيت رقم ' + (hi + 1) });
+    { // داخل البيت: غرفة لحالها بعيد عن القرية، يدخلها صاحب البيت أو اللي معه الرمز
+      const ix = -190 + hi * 20, iz = 150, iw = colorMat([0xefe6d2, 0xe3ecef, 0xf1e3d6, 0xe6eadb, 0xece3ee][hi % 5], 0.95), sofa = colorMat([0x8a3b2e, 0x123c46, 0x5a4a8a, 0x2f6b4a][hi % 4], 0.85), dark = colorMat(0x1b1d22, 0.4), rug = colorMat([0xa8433a, 0x2c5f7a, 0x7a5a2c][hi % 3], 1);
+      sbox(colorMat(0xcdb38a, 0.7), 9.6, 0.1, 8.6, ix, -0.05, iz); sbox(white, 9.6, 0.15, 8.6, ix, 3.28, iz);
+      for (const q of [-1, 1]) { sbox(iw, 9.6, 3.2, 0.3, ix, 1.6, iz + q * 4.15); sbox(iw, 0.3, 3.2, 8.6, ix + q * 4.65, 1.6, iz); }
+      sbox(wood, 1.5, 2.5, 0.12, ix, 1.25, iz - 3.96); sbox(trim, 1.9, 0.2, 0.14, ix, 2.6, iz - 3.96);                                   // الباب من جوه
+      for (const q of [-1, 1]) sbox(glowMat(0xfff6df, 1.5), 1.4, 0.05, 0.6, ix + q * 2.2, 3.19, iz);
+      sbox(rug, 3.6, 0.03, 2.4, ix - 1.4, 0.015, iz + 1.6);
+      sbox(sofa, 3.8, 0.5, 1.0, ix - 1.4, 0.25, iz + 3.4); sbox(sofa, 3.8, 0.75, 0.28, ix - 1.4, 0.85, iz + 3.82); for (const q of [-1, 1]) sbox(sofa, 0.3, 0.75, 1.0, ix - 1.4 + q * 1.9, 0.55, iz + 3.4);
+      sbox(wood, 1.5, 0.42, 0.8, ix - 1.4, 0.21, iz + 1.7);                                                                              // طاولة
+      sbox(wood, 0.5, 0.55, 2.2, ix + 4.2, 0.275, iz + 1.6); sbox(dark, 0.08, 1.05, 1.8, ix + 4.44, 1.45, iz + 1.6);                      // تلفزيون
+      sbox(wood, 2.1, 0.4, 2.8, ix + 3.3, 0.2, iz - 2.4); sbox(white, 1.9, 0.22, 2.6, ix + 3.3, 0.5, iz - 2.4); sbox(sofa, 1.9, 0.1, 1.5, ix + 3.3, 0.63, iz - 2.0); sbox(white, 1.2, 0.16, 0.5, ix + 3.3, 0.68, iz - 3.4);   // سرير
+      sbox(wood, 1.6, 2.1, 0.6, ix - 3.6, 1.05, iz - 3.6);                                                                               // دولاب
+      sbox(trim, 1.7, 1.1, 0.06, ix - 1.4, 2.1, iz + 3.96); sbox(colorMat(0xd9c7a0, 0.9), 1.5, 0.9, 0.07, ix - 1.4, 2.1, iz + 3.955);     // لوحة على الجدار
+      scyl(colorMat(0x8a5a2b, 0.8), 0.28, 0.22, 0.5, ix - 4.0, 0.25, iz + 3.5, 10); scyl(colorMat(0x3d7a3a, 1), 0.5, 0.15, 1.1, ix - 4.0, 1.05, iz + 3.5, 8);
+      rooms.push({ x0: ix - 4.5, x1: ix + 4.5, z0: iz - 4, z1: iz + 4, home: hi });
+      blocks.push([ix - 3.4, ix + 0.6, iz + 2.9, iz + 4], [ix - 2.15, ix - 0.65, iz + 1.3, iz + 2.1], [ix + 3.95, ix + 4.5, iz + 0.5, iz + 2.7], [ix + 2.25, ix + 4.35, iz - 3.8, iz - 1.0], [ix - 4.4, ix - 2.8, iz - 3.9, iz - 3.3]); posts.push([ix - 4.0, iz + 3.5, 0.35]);
+    }
+    homes.push({ house: true, ix: -190 + hi * 20, iz: 150, x: xc, t, two, side: s, z: ZE, name: 'بيت رقم ' + (hi + 1) });
     hi++;
   }
   // ===== ساحة القرية =====
@@ -1479,6 +1497,7 @@ function doAction() {
   } else if (action === 'ads') { state.panel = true; adsEl.style.display = 'flex'; }
   else if (action === 'house') houseOpen(hs.near);
   else if (action === 'give') giveOpen();
+  else if (action === 'exitHome') { const h = homes[hs.near]; state.x = h.x; state.z = ZE + h.t * (HS_HALF + 1.5); state.th = h.t > 0 ? 0 : Math.PI; camPos.set(state.x, 3, state.z - h.t * 5); }
 }
 actBtn.addEventListener('click', doAction);
 for (const el of [canvas, document.getElementById('wheel'), document.getElementById('gas'), document.getElementById('brake')]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
@@ -1567,7 +1586,7 @@ function updateVehicles(dt) {
 }
 function updateCamera(dt) {
   const sx = Math.sin(state.th), cz = Math.cos(state.th), portrait = innerHeight > innerWidth;
-  const inside = !state.car && !state.ride && Math.abs(state.x) > FRONT_X - 0.2 && state.z < 0 && state.z > STREET_END;
+  const inside = !state.car && !state.ride && ((Math.abs(state.x) > FRONT_X - 0.2 && state.z < 0 && state.z > STREET_END) || state.z > 120);
   state.indoor += ((inside ? 1 : 0) - state.indoor) * Math.min(1, dt * 5);
   const k = state.indoor;
   let back, hgt, lookY, ahead;
@@ -1864,26 +1883,34 @@ function houseSigns() {                                            // لوحة �
     g.fillStyle = !o ? '#fff' : '#ffd84a'; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 62; do { g.font = '900 ' + px + 'px Cairo, sans-serif'; px -= 4; } while (g.measureText(txt).width > 470 && px > 24); g.fillText(txt, 256, 64); sg.tx.needsUpdate = true; });
 }
 function houseMsg(m) {                                             // رسالة من السيرفر
-  if (m[1] === 'l' && Array.isArray(m[2]) && m[2].length === homes.length) { hs.list = m[2].map(o => Array.isArray(o) ? [String(o[0] || ''), +o[1] || 0, o[2] ? 1 : 0] : null); houseSigns(); if (houseEl.style.display === 'flex') houseOpen(hs.open); }
+  if (m[1] === 'l' && Array.isArray(m[2]) && m[2].length === homes.length) { hs.list = m[2].map(o => Array.isArray(o) ? [String(o[0] || ''), +o[1] || 0, o[2] ? 1 : 0, o[3] ? 1 : 0] : null); houseSigns(); if (houseEl.style.display === 'flex') houseOpen(hs.open); }
   else if (m[1] === 'cr' && +m[2] > 0 && +m[2] < 1e7) { game.money += Math.round(+m[2]); saveGame(); toast('انباع بيتك! وصلك ' + Math.round(+m[2]) + ' ريال'); }
   else if (m[1] === 'r') { hs.busy = 0; const op = m[2], ok = !!m[4], amt = Math.round(+m[5] || 0);
     if (op === 'buy') { if (ok) { game.money -= amt; saveGame(); toast('مبروك! البيت رقم ' + (m[3] + 1) + ' صار لك'); houseShow(false); } else toast(m[6] === 'max' ? 'تقدر تملك ' + HOME_MAX + ' بيوت بس' : 'ما تم الشراء، يمكن أحد سبقك أو السعر تغير', true); }
     else if (op === 'drop') { if (ok) { game.money += amt; saveGame(); toast('رجعت البيت للقرية وأخذت ' + amt + ' ريال'); houseShow(false); } }
+    else if (op === 'in') { if (ok) houseEnter(m[3]); else toast(m[6] === 'wait' ? 'جربت واجد، استنى دقيقة' : 'الرمز غلط', true); }
+    else if (op === 'code') { if (ok) { toast(amt ? 'حطيت رمز للبيت، عطه اللي تبغاه يدخل' : 'شلت الرمز، البيت صار خاص لك بس'); houseShow(false); } }
     else if (op === 'sell') { if (ok) { toast(amt > 0 ? 'عرضت بيتك للبيع بـ ' + amt + ' ريال' : 'شلت بيتك من البيع'); houseShow(false); } } }
 }
 function houseDo(arr) { const now = performance.now(); if (!net.srv || !net.up) { toast('ما في اتصال الحين، جرب بعد شوي', true); return; } if (now - hs.busy < 1500) return; hs.busy = now; netSend(JSON.stringify(['o'].concat(arr))); }
+function houseEnter(i) { const h = homes[i]; if (!h) return; houseShow(false); state.x = h.ix + 0.8; state.z = h.iz - 0.6; state.th = Math.PI; state.speed = 0; camPos.set(h.ix + 0.8, 2.2, h.iz - 3.5); toast('حياك في بيت رقم ' + (i + 1)); }
 function houseShow(on) { houseEl.style.display = on ? 'flex' : 'none'; state.panel = on; }
 function houseOpen(i) {
   if (!hs.list || !homes[i]) return; hs.open = i; const o = hs.list[i], base = homeBase(i); housePn.innerHTML = ''; const add = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; housePn.appendChild(e); return e; };
   add('h3', 'بيت رقم ' + (i + 1) + (homes[i].two ? ' · دورين' : ' · دور واحد'));
   if (!o) { add('p', 'هذا البيت للقرية وما له صاحب. السعر ' + base + ' ريال.'); add('button', 'اشتر البيت · ' + base + ' ريال', 'g').addEventListener('click', () => houseBuy(i, base)); }
-  else if (o[2]) { add('p', o[1] > 0 ? 'هذا بيتك، ومعروض للبيع بـ ' + o[1] + ' ريال.' : 'هذا بيتك. تقدر تعرضه للبيع بالسعر اللي تبغاه واللاعبين يشترونه منك.');
+  else if (o[2]) { add('button', 'ادخل بيتك', 'g').addEventListener('click', () => houseDo(['in', i, '']));
+    add('p', o[3] ? 'البيت عليه رمز: اللي معه الرمز يقدر يدخل.' : 'البيت خاص: ما أحد يدخله غيرك.'); const ci = add('input'); ci.type = 'text'; ci.inputMode = 'numeric'; ci.maxLength = 4; ci.placeholder = 'رمز من 4 أرقام للضيوف'; for (const ev of ['keydown', 'keyup', 'keypress']) ci.addEventListener(ev, e => e.stopPropagation());
+    add('button', o[3] ? 'غيّر الرمز' : 'حط رمز للضيوف').addEventListener('click', () => { if (!/^\d{4}$/.test(ci.value)) { toast('الرمز لازم 4 أرقام', true); return; } houseDo(['code', i, ci.value]); });
+    if (o[3]) add('button', 'شيل الرمز (خاص لي بس)').addEventListener('click', () => houseDo(['code', i, '']));
+    add('p', o[1] > 0 ? 'هذا بيتك، ومعروض للبيع بـ ' + o[1] + ' ريال.' : 'هذا بيتك. تقدر تعرضه للبيع بالسعر اللي تبغاه واللاعبين يشترونه منك.');
     const inp = add('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.max = 999999; inp.placeholder = 'سعر البيع بالريال'; inp.value = o[1] > 0 ? o[1] : base; for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, e => e.stopPropagation());
     add('button', o[1] > 0 ? 'غيّر السعر' : 'اعرضه للبيع للاعبين', 'g').addEventListener('click', () => { const pr = Math.floor(+inp.value); if (!(pr >= 1 && pr <= 999999)) { toast('اكتب سعر من 1 إلى 999999', true); return; } houseDo(['sell', i, pr]); });
     if (o[1] > 0) add('button', 'شيله من البيع').addEventListener('click', () => houseDo(['sell', i, 0]));
     add('button', 'رجّعه للقرية · تاخذ ' + Math.floor(base / 2) + ' ريال', 'r').addEventListener('click', () => houseDo(['drop', i])); }
   else if (o[1] > 0) { add('p', 'صاحب البيت: ' + cleanName(o[0]) + '. معروض للبيع بـ ' + o[1] + ' ريال.'); add('button', 'اشتره من ' + cleanName(o[0]) + ' · ' + o[1] + ' ريال', 'g').addEventListener('click', () => houseBuy(i, o[1])); }
   else add('p', 'صاحب البيت: ' + cleanName(o[0]) + '. البيت مو معروض للبيع.');
+  if (o && !o[2]) { if (o[3]) { const ci = add('input'); ci.type = 'text'; ci.inputMode = 'numeric'; ci.maxLength = 4; ci.placeholder = 'رمز الدخول'; for (const ev of ['keydown', 'keyup', 'keypress']) ci.addEventListener(ev, e => e.stopPropagation()); add('button', 'ادخل بالرمز').addEventListener('click', () => { if (!/^\d{4}$/.test(ci.value)) { toast('الرمز 4 أرقام', true); return; } houseDo(['in', i, ci.value]); }); } else add('p', 'البيت خاص، ما أحد يدخله غير صاحبه.'); }
   add('button', 'سكّر', 'x').addEventListener('click', () => houseShow(false)); houseShow(true);
 }
 function houseBuy(i, price) { if (homeMine() >= HOME_MAX) { toast('تقدر تملك ' + HOME_MAX + ' بيوت بس', true); return; } if (game.money < price) { toast('فلوسك ما تكفي، ناقصك ' + (price - game.money) + ' ريال', true); return; } houseDo(['buy', i, price, net.me ? net.me.name : 'لاعب']); }
@@ -2179,9 +2206,10 @@ document.getElementById('mapBtn').addEventListener('click', () => mapShow(true))
 function updateHud() {
   if (mapOpen) mapTick(); mmTick();
   let name;
-  const room = (state.car || state.ride) ? null : roomAt(state.x, state.z);
+  let room = (state.car || state.ride) ? null : roomAt(state.x, state.z), hroom = null; if (room && room.home !== undefined) { hroom = room; room = null; }
   if (state.car) name = 'تسوق السيارة'; else if (state.ride) name = 'راكب مع ' + ((net.others[state.ride.drv] || {}).name || 'لاعب');
   else if (room) name = 'داخل ' + room.name;
+  else if (hroom) name = 'داخل بيت رقم ' + (hroom.home + 1);
   else if (state.z > PZ0) name = 'أنت عند: ساحة القرية';
   else if (Math.abs(state.x) > PR && Math.abs(state.z - ZE) < HS_FRONT + 1) name = 'أنت عند: حارة البيوت';
   else if (state.z > -3) name = 'أنت عند: دوّار البداية';
@@ -2204,8 +2232,9 @@ function updateHud() {
     if (nearCar && !room && nearCar.kind === 'remote') { action = 'rideCar'; label = 'اركب مع ' + ((net.others[nearCar.drv] || {}).name || 'اللاعب'); }
     else if (nearCar && !room) { action = 'enterCar'; label = 'اركب السيارة'; }
     else if (room === officeRoom) { action = 'ads'; label = 'لوحة الإعلانات'; }
+    else if (hroom && Math.abs(state.x - homes[hroom.home].ix) < 1.4 && state.z < homes[hroom.home].iz - 2.5) { action = 'exitHome'; hs.near = hroom.home; label = 'اطلع من البيت'; }
+    else if (!room && !hroom && hs.list && nearHome() >= 0) { const i = nearHome(); { action = 'house'; hs.near = i; const o = hs.list[i]; label = o ? (o[2] ? 'بيتك (رقم ' + (i + 1) + ')' : o[1] > 0 ? 'بيت للبيع · ' + o[1] + ' ريال' : 'بيت ' + cleanName(o[0])) : 'اشتر البيت · ' + homeBase(i) + ' ريال'; } }
     else if (!room && net.srv && net.up && nearPal()) { action = 'give'; label = 'عطِ فلوس لـ ' + (net.others[give.to].name || 'اللاعب'); }
-    else if (!room && hs.list) { const i = nearHome(); if (i >= 0) { action = 'house'; hs.near = i; const o = hs.list[i]; label = o ? (o[2] ? 'بيتك (رقم ' + (i + 1) + ')' : o[1] > 0 ? 'بيت للبيع · ' + o[1] + ' ريال' : 'بيت ' + cleanName(o[0])) : 'اشتر البيت · ' + homeBase(i) + ' ريال'; } }
   }
   { const v = state.car, lc = v || state.lastCar, nearSt = state.x > 1.5 && Math.abs(state.z - STATION_Z) < 14.5 && !room; let ft = '', fb = '';
     if (v) { state.lastCar = v; const pc = Math.round(v.fuel * 100); ft = 'بترول <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪'; fuelEl.classList.toggle('low', v.fuel < 0.2);
