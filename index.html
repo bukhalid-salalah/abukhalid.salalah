@@ -625,7 +625,7 @@ function buildExtra() {
           blanket: M(canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#f1ece0'; g.fillRect(0, 0, w, h); g.fillStyle = '#b9472f'; for (let i = 0; i < 4; i++) g.fillRect(0, 8 + i * 32, w, 9); g.fillStyle = '#123c46'; for (let i = 0; i < 4; i++) g.fillRect(0, 22 + i * 32, w, 3); }, [1, 2]), { roughness: 1 }),
           ceil: glowMat(0xf3efe4, 0.62), gold: colorMat(0xd9a93a, 0.35, 0.8), cream: colorMat(0xf3ead2, 0.95), dark: colorMat(0x17191d, 0.35), screenFrame: colorMat(0x0c0d10, 0.3), lamp: glowMat(0xffe7b0, 1.8), leaf: colorMat(0x3d7a3a, 1), pot: colorMat(0xb5653a, 0.8), curtain: colorMat(0x8f1f24, 1), glass: colorMat(0xbfd6de, 0.15, 0.6) };
         IM.walls = [0xf3ead8, 0xe6eef0, 0xf4e6d8, 0xe9eedd, 0xefe6f0].map(c => texMat(T.plaster, 3, 1.2, c)); IM.seats = [0x7a1f24, 0x123c46, 0x4a3a7a, 0x2f5f44].map(c => colorMat(c, 0.95)); IM.luxWall = texMat(T.plaster, 3, 1.2, 0xfbf7ea); IM.luxSeat = colorMat(0x5a1020, 0.9);
-        IM.marble = new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05, map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(150,150,160,.35)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo((i * 61) % w, 0); g.bezierCurveTo((i * 37 + 80) % w, 90, (i * 53 + 20) % w, 170, (i * 71 + 120) % w, h); g.stroke(); } g.strokeStyle = '#d4a72c'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); }, [4, 4]) }); }
+        IM.marble = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0, color: 0xfff1d6, map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(150,150,160,.35)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo((i * 61) % w, 0); g.bezierCurveTo((i * 37 + 80) % w, 90, (i * 53 + 20) % w, 170, (i * 71 + 120) % w, h); g.stroke(); } g.strokeStyle = '#d4a72c'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); }, [4, 4]) }); }
       const iw = lux ? IM.luxWall : IM.walls[hi % 5], seat = lux ? IM.luxSeat : IM.seats[hi % 4];
       sbox(lux ? IM.marble : IM.floor, 9.6, 0.1, 8.6, ix, -0.05, iz); sbox(IM.ceil, 9.6, 0.15, 8.6, ix, 3.28, iz);
       for (const q of [-1, 1]) { sbox(iw, 9.6, 3.2, 0.3, ix, 1.6, iz + q * 4.15); sbox(iw, 0.3, 3.2, 8.6, ix + q * 4.65, 1.6, iz); sbox(wood, 9.0, 0.14, 0.05, ix, 0.07, iz + q * 3.98); sbox(wood, 0.05, 0.14, 8.0, ix + q * 4.48, 0.07, iz); sbox(IM.cream, 9.0, 0.12, 0.1, ix, 3.14, iz + q * 3.96); sbox(IM.cream, 0.1, 0.12, 8.0, ix + q * 4.46, 3.14, iz); }
@@ -671,6 +671,62 @@ function buildExtra() {
     homes.push({ house: true, ix: -190 + hi * 20, iz: 150, x: xc, t, two, side: s, z: ZE, no: hi + 1, name: 'بيت رقم ' + (hi + 1), sy: 3.32, sz: f - t * 0.16, cz: zc, hw: 5.25, hd: 4.5 });
     hi++;
   }
+  // ===== الفيلا من داخل: دورين بدرج، صالة فخمة تحت وجناح نوم فوق =====
+  const mkVilla = (hi, ix, iz) => {
+    const G = IM.gold, MB = IM.marble, W = IM.luxWall, H = 3.8, vel = IM.velvet || (IM.velvet = colorMat(0x1d3a5f, 0.95)), vel2 = IM.velvet2 || (IM.velvet2 = colorMat(0x6b1f2a, 0.95)), ivory = IM.ivory || (IM.ivory = colorMat(0xf6efdf, 0.8)), glassT = IM.glassT || (IM.glassT = new THREE.MeshStandardMaterial({ color: 0xcfe6ee, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.55 })), crystal = IM.crystal || (IM.crystal = glowMat(0xfff3cf, 2.2));
+    const blk = (x0, x1, z0, z1) => blocks.push([Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]);
+    // كنبة: d = اتجاه الظهر (0 شمال، 1 غرب، 2 جنوب، 3 شرق)
+    const sofa = (x, z, len, d, mat) => { const along = d % 2 === 0, bx = d === 1 ? -1 : d === 3 ? 1 : 0, bz = d === 0 ? 1 : d === 2 ? -1 : 0, w = along ? len : 1.05, dp = along ? 1.05 : len;
+      sbox(G, w + 0.06, 0.1, dp + 0.06, x, 0.1, z); sbox(mat, w, 0.42, dp, x, 0.33, z); sbox(mat, along ? len : 0.3, 0.75, along ? 0.3 : len, x + bx * 0.42, 0.85, z + bz * 0.42); sbox(G, along ? len + 0.04 : 0.1, 0.06, along ? 0.1 : len + 0.04, x + bx * 0.5, 1.25, z + bz * 0.5);
+      for (const q of [-1, 1]) sbox(mat, along ? 0.28 : 1.05, 0.34, along ? 1.05 : 0.28, x + (along ? q * (len / 2 - 0.14) : 0), 0.68, z + (along ? 0 : q * (len / 2 - 0.14)));
+      const n = Math.max(1, Math.round((len - 0.6) / 0.95)); for (let q = 0; q < n; q++) { const o = (q - (n - 1) / 2) * ((len - 0.7) / n); sbox(ivory, along ? 0.6 : 0.2, 0.45, along ? 0.2 : 0.6, x + (along ? o : bx * 0.2), 0.78, z + (along ? bz * 0.2 : o)); }
+      blk(x - w / 2 - 0.1, x + w / 2 + 0.1, z - dp / 2 - 0.1, z + dp / 2 + 0.1); };
+    const chand = (x, z, r) => { scyl(G, 0.03, 0.03, 0.6, x, H - 0.3, z, 6); scyl(G, r, r * 0.6, 0.12, x, H - 0.65, z, 20); scyl(G, r * 0.55, r * 0.3, 0.12, x, H - 0.95, z, 16); for (let q = 0; q < 10; q++) { const a = q * 0.628; scyl(crystal, 0.05, 0.02, 0.32, x + Math.cos(a) * r * 0.92, H - 0.86, z + Math.sin(a) * r * 0.92, 6); if (q % 2) scyl(crystal, 0.04, 0.02, 0.26, x + Math.cos(a) * r * 0.5, H - 1.14, z + Math.sin(a) * r * 0.5, 6); } scyl(crystal, 0.1, 0.02, 0.3, x, H - 1.2, z, 8); };
+    const plant = (x, z) => { scyl(G, 0.24, 0.3, 0.8, x, 0.4, z, 12); for (const q of [0, 1, 2]) scyl(IM.leaf, 0.5 - q * 0.14, 0.1, 0.55, x, 1.05 + q * 0.42, z, 8); blk(x - 0.3, x + 0.3, z - 0.3, z + 0.3); };
+    const win = (x, z, wd) => { splane(IM.view, wd, 1.9, x, 2.0, z - 0.02, Math.PI); for (const q of [-1, 1]) { sbox(G, 0.08, 2.06, 0.06, x + q * (wd / 2 + 0.04), 2.0, z - 0.03); sbox(G, wd + 0.16, 0.08, 0.06, x, 2.0 + q * 0.99, z - 0.03); sbox(vel2, 0.55, 2.7, 0.12, x + q * (wd / 2 + 0.4), 1.75, z - 0.08); } sbox(G, wd + 1.6, 0.07, 0.07, x, 3.14, z - 0.08); };
+    const shell = (cz, up) => { sbox(MB, 14.6, 0.1, 11.6, ix, -0.05, cz); sbox(IM.ceil, 14.6, 0.15, 11.6, ix, H + 0.08, cz);
+      for (const q of [-1, 1]) { sbox(W, 14.6, H, 0.3, ix, H / 2, cz + q * 5.65); sbox(W, 0.3, H, 11.6, ix + q * 7.15, H / 2, cz); sbox(G, 14.0, 0.16, 0.06, ix, 0.08, cz + q * 5.47); sbox(G, 0.06, 0.16, 11.0, ix + q * 6.97, 0.08, cz); sbox(G, 14.0, 0.1, 0.1, ix, H - 0.12, cz + q * 5.45); sbox(G, 0.1, 0.1, 11.0, ix + q * 6.95, H - 0.12, cz); sbox(ivory, 14.0, 0.05, 0.04, ix, 1.1, cz + q * 5.48); sbox(ivory, 0.04, 0.05, 11.0, ix + q * 6.98, 1.1, cz); }
+      for (const q of [[-6.7, -5.2], [-6.7, 5.2], [6.7, -5.2]]) { scyl(ivory, 0.22, 0.26, H - 0.4, ix + q[0], H / 2, cz + q[1], 14); scyl(G, 0.32, 0.32, 0.18, ix + q[0], 0.09, cz + q[1], 14); scyl(G, 0.32, 0.26, 0.2, ix + q[0], H - 0.3, cz + q[1], 14); }
+      rooms.push({ x0: ix - 7, x1: ix + 7, z0: cz - 5.5, z1: cz + 5.5, home: hi, up }); };
+    // ---------- الدور الأرضي ----------
+    shell(iz, false);
+    sbox(wood, 2.2, 3.0, 0.14, ix, 1.5, iz - 5.46); sbox(G, 2.6, 0.2, 0.16, ix, 3.1, iz - 5.46); sbox(G, 0.05, 2.9, 0.16, ix, 1.45, iz - 5.44); for (const q of [-1, 1]) sbox(G, 0.07, 0.4, 0.1, ix + q * 0.22, 1.4, iz - 5.38);     // الباب
+    sbox(IM.rugs[hi % 3], 6.4, 0.03, 4.4, ix - 2.8, 0.016, iz + 1.9);
+    sofa(ix - 2.8, iz + 4.85, 4.6, 0, vel); sofa(ix - 6.35, iz + 1.9, 3.6, 1, vel); sofa(ix + 0.9, iz + 1.2, 1.2, 3, vel2); sofa(ix + 0.9, iz + 2.9, 1.2, 3, vel2);
+    sbox(G, 2.0, 0.05, 1.1, ix - 2.8, 0.2, iz + 1.9); for (const q of [[-0.9, -0.45], [0.9, -0.45], [-0.9, 0.45], [0.9, 0.45]]) scyl(G, 0.04, 0.04, 0.44, ix - 2.8 + q[0], 0.24, iz + 1.9 + q[1], 8); sbox(glassT, 2.1, 0.05, 1.2, ix - 2.8, 0.48, iz + 1.9); blk(ix - 3.9, ix - 1.7, iz + 1.25, iz + 2.55);
+    scyl(G, 0.32, 0.32, 0.02, ix - 3.1, 0.52, iz + 1.9, 20); scyl(G, 0.06, 0.12, 0.28, ix - 3.2, 0.67, iz + 1.9, 12); scyl(G, 0.02, 0.06, 0.1, ix - 3.2, 0.86, iz + 1.9, 8); for (const q of [0, 1, 2]) scyl(ivory, 0.04, 0.03, 0.06, ix - 2.95 + q * 0.1, 0.56, iz + 1.75 + q * 0.1, 8); scyl(IM.pot, 0.1, 0.07, 0.24, ix - 2.2, 0.63, iz + 2.0, 10); scyl(flowerTop(), 0.16, 0.08, 0.16, ix - 2.2, 0.83, iz + 2.0, 8);
+    chand(ix - 2.8, iz + 1.9, 0.95); win(ix - 2.8, iz + 5.5, 3.4);
+    splane(IM.art, 2.2, 1.1, ix - 6.965, 2.3, iz + 1.9, Math.PI / 2); sbox(G, 0.04, 1.22, 2.32, ix - 6.99, 2.3, iz + 1.9);
+    // التلفزيون على جدار الباب
+    sbox(IM.dark, 3.2, 0.5, 0.5, ix - 4.2, 0.25, iz - 5.2); sbox(G, 3.24, 0.04, 0.54, ix - 4.2, 0.52, iz - 5.2); sbox(IM.screenFrame, 2.7, 1.5, 0.07, ix - 4.2, 1.75, iz - 5.44); splane(IM.tv, 2.56, 1.38, ix - 4.2, 1.75, iz - 5.4, 0); blk(ix - 5.9, ix - 2.5, iz - 5.5, iz - 4.9);
+    // طاولة الأكل
+    sbox(IM.dark, 2.8, 0.08, 1.25, ix + 4.1, 0.78, iz - 3.4); sbox(G, 2.86, 0.03, 1.31, ix + 4.1, 0.73, iz - 3.4); for (const q of [-1, 1]) scyl(G, 0.1, 0.22, 0.72, ix + 4.1 + q * 0.9, 0.36, iz - 3.4, 10); blk(ix + 2.1, ix + 6.1, iz - 4.75, iz - 2.05);
+    for (const q of [-0.9, 0, 0.9]) for (const t of [-1, 1]) { sbox(vel2, 0.5, 0.1, 0.5, ix + 4.1 + q, 0.48, iz - 3.4 + t * 0.95); sbox(vel2, 0.5, 0.7, 0.1, ix + 4.1 + q, 0.88, iz - 3.4 + t * 1.18); sbox(G, 0.52, 0.05, 0.12, ix + 4.1 + q, 1.25, iz - 3.4 + t * 1.18); for (const u of [-0.2, 0.2]) sbox(G, 0.05, 0.44, 0.05, ix + 4.1 + q + u, 0.22, iz - 3.4 + t * 0.95); }
+    for (const q of [-0.8, 0, 0.8]) { scyl(ivory, 0.2, 0.2, 0.02, ix + 4.1 + q, 0.83, iz - 3.4, 14); } scyl(G, 0.06, 0.1, 0.3, ix + 4.1, 0.97, iz - 3.4, 8); scyl(crystal, 0.03, 0.03, 0.2, ix + 4.1, 1.2, iz - 3.4, 6);
+    chand(ix + 4.1, iz - 3.4, 0.6); plant(ix - 6.4, iz + 4.9); plant(ix + 1.6, iz + 4.95); plant(ix - 6.5, iz - 3.9);
+    // الدرج: 10 درجات رخام بدرابزين ذهبي
+    const SX = ix + 6.1, S0 = iz + 0.1;
+    for (let q = 0; q < 10; q++) { const h = 0.38 * (q + 1), z = S0 + 0.53 * (q + 0.5); sbox(MB, 1.6, h, 0.53, SX, h / 2, z); sbox(G, 1.62, 0.04, 0.08, SX, h + 0.02, z - 0.24); sbox(vel2, 0.9, 0.02, 0.5, SX, h + 0.012, z); if (q % 2 === 0) sbox(G, 0.05, 0.95, 0.05, SX - 0.78, h + 0.47, z); }
+    { const len = Math.hypot(5.3, 3.8), m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), G); m.position.set(SX - 0.78, 0.38 + 0.95 + 1.9 - 0.19, S0 + 2.65); m.rotation.x = -Math.atan2(3.8 - 0.38, 5.3 - 0.53); scene.add(m); } scyl(G, 0.1, 0.1, 1.2, SX - 0.78, 0.6, S0 - 0.1, 10); scyl(crystal, 0.13, 0.13, 0.14, SX - 0.78, 1.27, S0 - 0.1, 10);
+    blk(ix + 5.2, ix + 7, iz + 0.05, iz + 5.5);
+    // ---------- الدور الثاني: جناح النوم ----------
+    const uz = iz + 36; shell(uz, true);
+    sbox(IM.dark, 1.7, 0.02, 5.3, SX, 0.012, uz + 2.75); for (let q = 0; q < 5; q++) sbox(MB, 1.6, 0.02, 0.5, SX, 0.03, uz + 0.4 + q * 1.05); for (let q = 0; q <= 5; q++) sbox(G, 0.05, 0.95, 0.05, SX - 0.85, 0.475, uz + 0.1 + q * 1.06); sbox(G, 0.08, 0.08, 5.4, SX - 0.85, 0.97, uz + 2.75); blk(ix + 5.2, ix + 7, uz + 0.05, uz + 5.5);
+    sbox(IM.rugs[(hi + 1) % 3], 5.6, 0.03, 4.6, ix - 1.6, 0.016, uz + 2.6);
+    // سرير ملكي
+    sbox(IM.dark, 3.0, 0.4, 3.4, ix - 1.6, 0.2, uz + 3.7); sbox(G, 3.06, 0.06, 3.46, ix - 1.6, 0.42, uz + 3.7); sbox(ivory, 2.8, 0.28, 3.2, ix - 1.6, 0.58, uz + 3.7); sbox(vel, 2.84, 0.1, 2.0, ix - 1.6, 0.74, uz + 3.0); sbox(G, 2.84, 0.11, 0.16, ix - 1.6, 0.745, uz + 3.95);
+    sbox(vel, 3.4, 2.1, 0.22, ix - 1.6, 1.25, uz + 5.36); sbox(G, 3.5, 0.1, 0.26, ix - 1.6, 2.33, uz + 5.36); for (const q of [-1, 0, 1]) for (const t of [0, 1]) sgeo(G, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8), ix - 1.6 + q * 1.0, 1.1 + t * 0.7, uz + 5.24, 0, Math.PI / 2);
+    for (const q of [-1, 1]) { sbox(ivory, 1.0, 0.22, 0.6, ix - 1.6 + q * 0.75, 0.82, uz + 4.85); sbox(vel2, 0.55, 0.2, 0.4, ix - 1.6 + q * 0.5, 0.95, uz + 4.45); sbox(IM.dark, 0.75, 0.6, 0.6, ix - 1.6 + q * 2.1, 0.3, uz + 5.1); sbox(G, 0.79, 0.04, 0.64, ix - 1.6 + q * 2.1, 0.62, uz + 5.1); scyl(G, 0.04, 0.1, 0.34, ix - 1.6 + q * 2.1, 0.8, uz + 5.1, 8); scyl(IM.lamp, 0.14, 0.22, 0.28, ix - 1.6 + q * 2.1, 1.1, uz + 5.1, 12); }
+    sbox(vel2, 2.2, 0.42, 0.6, ix - 1.6, 0.31, uz + 1.55); sbox(G, 2.24, 0.06, 0.64, ix - 1.6, 0.08, uz + 1.55); blk(ix - 4.2, ix + 1.0, uz + 1.2, uz + 5.5);
+    chand(ix - 1.6, uz + 2.6, 0.85); win(ix - 5.3, uz + 5.5, 1.7); win(ix + 2.7, uz + 5.5, 1.7);
+    // دولاب كبير ومراية وتسريحة
+    sbox(IM.dark, 0.75, 2.9, 4.4, ix - 6.6, 1.45, uz + 0.4); for (let q = 0; q < 4; q++) { sbox(ivory, 0.03, 2.6, 0.98, ix - 6.21, 1.45, uz - 1.25 + q * 1.1); sbox(G, 0.05, 0.4, 0.05, ix - 6.18, 1.4, uz - 0.87 + q * 1.1 - (q % 2) * 0.76 + 0.0); } sbox(G, 0.79, 0.08, 4.44, ix - 6.6, 2.94, uz + 0.4); blk(ix - 7, ix - 6.1, uz - 1.9, uz + 2.7);
+    sbox(ivory, 1.8, 0.08, 0.6, ix - 4.6, 0.8, uz - 5.1); for (const q of [-1, 1]) sbox(G, 0.06, 0.78, 0.5, ix - 4.6 + q * 0.8, 0.39, uz - 5.1); sgeo(G, new THREE.CylinderGeometry(0.62, 0.62, 0.05, 24), ix - 4.6, 1.85, uz - 5.44, 0, Math.PI / 2); sgeo(IM.glass, new THREE.CylinderGeometry(0.54, 0.54, 0.06, 24), ix - 4.6, 1.85, uz - 5.43, 0, Math.PI / 2); scyl(vel2, 0.26, 0.26, 0.45, ix - 4.6, 0.225, uz - 4.3, 12); blk(ix - 5.6, ix - 3.6, uz - 5.5, uz - 4.0);
+    // جلسة وتلفزيون
+    sofa(ix + 3.2, uz - 2.2, 2.6, 0, vel2); sbox(IM.dark, 2.6, 0.45, 0.45, ix + 3.2, 0.225, uz - 5.2); sbox(IM.screenFrame, 2.2, 1.25, 0.07, ix + 3.2, 1.6, uz - 5.44); splane(IM.tv, 2.08, 1.14, ix + 3.2, 1.6, uz - 5.4, 0); blk(ix + 1.8, ix + 4.6, uz - 5.5, uz - 4.9);
+    scyl(G, 0.4, 0.4, 0.04, ix + 3.2, 0.5, uz - 3.6, 16); scyl(G, 0.05, 0.2, 0.5, ix + 3.2, 0.25, uz - 3.6, 8); plant(ix + 6.4, uz - 4.9); plant(ix - 6.4, uz + 4.9);
+  };
+  let _ft = null; function flowerTop() { return _ft || (_ft = colorMat(0xd8436a, 0.9)); }
   // ===== حي القصور: شارع فلل فخمة عند دوّار البداية، نوافير ونخيل وبوابة =====
   {
     const ZL = ZS, marble = colorMat(0xf7f4ec, 0.55), gold = colorMat(0xd4a72c, 0.32, 0.85), cream = colorMat(0xeee6d2, 0.8), blackM = colorMat(0x1b1d22, 0.4, 0.5), bush = colorMat(0x2f6b35, 1), flowerM = [colorMat(0xd8436a, 0.9), colorMat(0xf2c14e, 0.9), colorMat(0xffffff, 0.9)];
@@ -713,7 +769,8 @@ function buildExtra() {
       fountain(xc - s * 5.6, ZL + t * (HS_FRONT + 2.9), 0.36);
       { const lx = xc - s * 10.2, lz = ZL + t * (HS_HALF + 0.55); scyl(blackM, 0.07, 0.11, 4.6, lx, 2.3, lz, 8); for (const q of [-1, 1]) { sbox(blackM, 0.06, 0.06, 0.8, lx, 4.5, lz + q * 0.35); scyl(glowMat(0xffe7b0, 1.7), 0.22, 0.22, 0.34, lx, 4.25, lz + q * 0.7, 10); } scyl(gold, 0.16, 0.1, 0.16, lx, 4.68, lz, 8); posts.push([lx, lz, 0.16]); }
       { const bx = xc + s * 10.4, bz = ZL + t * (HS_HALF + 1.5); sbox(cream, 1.5, 0.55, 1.1, bx, 0.275, bz); sbox(bush, 1.3, 0.5, 0.9, bx, 0.75, bz); for (let q = 0; q < 3; q++) scyl(flowerM[q], 0.2, 0.2, 0.14, bx - 0.4 + q * 0.4, 1.04, bz, 8); blocks.push([bx - 0.75, bx + 0.75, bz - 0.55, bz + 0.55]); }
-      mkInterior(hi, -165 + k3 * 30, 186, gold, true);
+      if (!IM) mkInterior(0, -400, 186, gold, false);            // يجهز خامات الداخل لو ما تجهزت
+      mkVilla(hi, -165 + k3 * 30, 186);
       homes.push({ house: true, lux: true, top, ix: -165 + k3 * 30, iz: 186, x: xc, t, two: true, side: s, z: ZL, no: k3 + 1, name: 'فيلا رقم ' + (k3 + 1), sy: 5.95, sz: f - t * 2.95, sw: 5.6, cz: zc, hw: W / 2, hd: D / 2 });
       hi++; k3++;
     }
@@ -1583,6 +1640,7 @@ function doAction() {
   } else if (action === 'ads') { state.panel = true; adsEl.style.display = 'flex'; }
   else if (action === 'house') houseOpen(hs.near);
   else if (action === 'give') giveOpen();
+  else if (action === 'stairs') { const h = homes[hs.near], up = state.z > h.iz + 18, d = up ? -36 : 36; state.z += d; camPos.z += d; state.speed = 0; toast(up ? 'الدور الأرضي' : 'الدور الثاني: جناح النوم'); }
   else if (action === 'exitHome') { const h = homes[hs.near]; state.x = h.x; state.z = h.z + h.t * (HS_HALF + 1.5); state.th = h.t > 0 ? 0 : Math.PI; camPos.set(state.x, 3, state.z - h.t * 5); }
 }
 actBtn.addEventListener('click', doAction);
@@ -2297,7 +2355,7 @@ function updateHud() {
   let room = (state.car || state.ride) ? null : roomAt(state.x, state.z), hroom = null; if (room && room.home !== undefined) { hroom = room; room = null; }
   if (state.car) name = 'تسوق السيارة'; else if (state.ride) name = 'راكب مع ' + ((net.others[state.ride.drv] || {}).name || 'لاعب');
   else if (room) name = 'داخل ' + room.name;
-  else if (hroom) name = 'داخل ' + homes[hroom.home].name;
+  else if (hroom) name = 'داخل ' + homes[hroom.home].name + (hroom.up ? ' · فوق' : '');
   else if (Math.abs(state.x) > PR && Math.abs(state.z - ZS) < HS_FRONT + 3 && state.z < PZ0) name = 'أنت عند: حي القصور';
   else if (state.z > PZ0) name = 'أنت عند: ساحة القرية';
   else if (Math.abs(state.x) > PR && Math.abs(state.z - ZE) < HS_FRONT + 1) name = 'أنت عند: حارة البيوت';
@@ -2322,6 +2380,7 @@ function updateHud() {
     else if (nearCar && !room) { action = 'enterCar'; label = 'اركب السيارة'; }
     else if (room === officeRoom) { action = 'ads'; label = 'لوحة الإعلانات'; }
     else if (hroom && Math.abs(state.x - homes[hroom.home].ix) < 1.4 && state.z < homes[hroom.home].iz - 2.5) { action = 'exitHome'; hs.near = hroom.home; label = 'اطلع من البيت'; }
+    if (hroom && homes[hroom.home].lux) { const H = homes[hroom.home]; if (action === 'exitHome' && (hroom.up || state.z > H.iz - 4.1)) { action = null; label = ''; } if (Math.abs(state.x - (H.ix + 6.1)) < 1.3 && Math.abs(state.z - ((hroom.up ? H.iz + 36 : H.iz) - 0.9)) < 1.2) { action = 'stairs'; hs.near = hroom.home; label = hroom.up ? 'انزل تحت' : 'اطلع فوق'; } }
     else if (!room && !hroom && hs.list && nearHome() >= 0) { const i = nearHome(); { action = 'house'; hs.near = i; const o = hs.list[i]; const lx = homes[i].lux; label = o ? (o[2] ? (lx ? 'فيلتك (رقم ' : 'بيتك (رقم ') + homes[i].no + ')' : o[1] > 0 ? (lx ? 'فيلا للبيع · ' : 'بيت للبيع · ') + o[1] + ' ريال' : (lx ? 'فيلا ' : 'بيت ') + cleanName(o[0])) : (lx ? 'اشتر الفيلا · ' : 'اشتر البيت · ') + homeBase(i) + ' ريال'; } }
     else if (!room && net.srv && net.up && nearPal()) { action = 'give'; label = 'عطِ فلوس لـ ' + (net.others[give.to].name || 'اللاعب'); }
   }
