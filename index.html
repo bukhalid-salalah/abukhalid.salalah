@@ -1557,7 +1557,7 @@ function menuShow(name) {
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
     const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads5.mp4')); ops.appendChild(b2);
-    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village2.mp4')); ops.appendChild(b3); }
+    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village3.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
     for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
