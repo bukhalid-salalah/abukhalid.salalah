@@ -1635,6 +1635,8 @@ const NET_ON = /(^|\.)github\.io$/.test(location.hostname) || location.hostname 
 const LOOKS = ['أبو خالد', 'شاب بمصر', 'شايب', 'شاب بكمة', 'عامل'];
 const BADW = ['كلب', 'حمار', 'زق', 'خرا', 'لعن', 'شرموط', 'قحب', 'عاهر', 'منيوك', 'نيك', 'كس', 'طيز', 'fuck', 'shit', 'bitch', 'sex', 'porn', 'dick'];
 const cleanName = (s) => { s = String(s || '').replace(/[\u0000-\u001f<>&"'`\\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); const l = s.toLowerCase(); return (!s || BADW.some(w => l.indexOf(w) >= 0)) ? 'لاعب' : s; };
+const AKN = 'أبو خالد', isAkName = (n) => /بو?خا?لد/.test(String(n).replace(/[\s\u0640\u064b-\u0652_.\-]/g, '')) || /abu?kh?a?l[ie]d/i.test(String(n).replace(/[\s_.\-]/g, ''));   // اسم أبو خالد لشخصية أبو خالد بس
+const fixName = (name, look) => look === 0 ? AKN : (isAkName(name) ? 'لاعب' : cleanName(name));
 const net = { id: Math.random().toString(36).slice(2, 10), me: null, ws: null, up: false, buf: new Uint8Array(0), others: {}, sendT: 0, last: '', lastT: 0, bi: 0, retry: 0, pingT: 0 };
 try { const q = JSON.parse(localStorage.getItem('akMe') || 'null'); if (q && typeof q.look === 'number') net.me = { name: cleanName(q.name), look: Math.max(0, Math.min(4, q.look | 0)) }; if (net.me && net.me.look === 0 && !(localStorage.getItem('akOwner'))) net.me.look = 3; } catch (e) {}
 const NET_TOPIC = 'akvillage/v1/p/';
@@ -1666,7 +1668,7 @@ function netGot(id, m) {
   if (m && m.bye) { netDrop(id); return; } if (!Array.isArray(m)) return;
   const x = num(m[0], -400, 400), z = num(m[1], -600, 200), th = num(m[2], -100, 100), y = num(m[3], 0, 3), car = num(m[4], -1, 20), look = num(m[5], 0, 4); if (x === null || z === null || th === null || y === null || car === null || look === null) return;
   let o = net.others[id]; if (!o) { if (Object.keys(net.others).length >= 24) return; o = net.others[id] = netMake(); o.x = x; o.z = z; o.th = th; o.y = y; netCount(); }
-  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); netDress(o, cleanName(m[6]), look | 0, car | 0);
+  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); netDress(o, fixName(m[6], look | 0), look | 0, car | 0);
 }
 function netLabel(name) {
   const t = canvasTex(256, 64, (g) => { g.clearRect(0, 0, 256, 64); g.font = '800 30px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(244, g.measureText(name).width + 28);
@@ -1719,16 +1721,17 @@ function netApplyLook() {                                       // شكلي أن
 }
 function netPanel() {
   if (!NET_ON) return; const box = document.getElementById('me'); box.style.display = 'flex'; const inp = box.querySelector('input'), row = box.querySelector('.looks'); let pick = net.me ? net.me.look : (isOwner() ? 0 : 3); if (pick === 0 && !isOwner()) pick = 3; inp.value = net.me ? net.me.name : '';
+  const lockName = () => { if (pick === 0) { inp.dataset.old = inp.value === AKN ? (inp.dataset.old || '') : inp.value; inp.value = AKN; inp.readOnly = true; inp.style.opacity = .7; } else if (inp.readOnly) { inp.readOnly = false; inp.style.opacity = 1; inp.value = inp.dataset.old || ''; } }; lockName();
   row.innerHTML = ''; LOOKS.forEach((nm, i) => { const bt = document.createElement('button'), c = document.createElement('canvas'), sp = document.createElement('span'); c.width = 90; c.height = 150; const g = c.getContext('2d');
     const im = i === 0 ? IMG.akwave : IMG.people, r = i === 0 ? AKW : SPR.npc[0][i - 1]; if (im) { const sc = Math.min(90 / r[2], 150 / r[3]); g.drawImage(im, r[0], r[1], r[2], r[3], (90 - r[2] * sc) / 2, 150 - r[3] * sc, r[2] * sc, r[3] * sc); }
-    sp.textContent = nm + (i === 0 && !isOwner() ? ' (مقفول)' : ''); bt.appendChild(c); bt.appendChild(sp); if (i === pick) bt.className = 'on'; bt.onclick = async () => { if (i === 0 && !isOwner()) { if (!(await ownerAsk(box))) return; sp.textContent = nm; } pick = i; row.querySelectorAll('button').forEach((q, j) => q.className = j === i ? 'on' : ''); }; row.appendChild(bt); });
-  box.querySelector('.go').onclick = () => { net.me = { name: cleanName(inp.value), look: pick }; try { localStorage.setItem('akMe', JSON.stringify(net.me)); } catch (e) {} box.style.display = 'none'; netApplyLook(); net.last = ''; netConnect(); netCount(); };
+    sp.textContent = nm + (i === 0 && !isOwner() ? ' (مقفول)' : ''); bt.appendChild(c); bt.appendChild(sp); if (i === pick) bt.className = 'on'; bt.onclick = async () => { if (i === 0 && !isOwner()) { if (!(await ownerAsk(box))) return; sp.textContent = nm; } pick = i; row.querySelectorAll('button').forEach((q, j) => q.className = j === i ? 'on' : ''); lockName(); }; row.appendChild(bt); });
+  box.querySelector('.go').onclick = () => { net.me = { name: fixName(inp.value, pick), look: pick }; try { localStorage.setItem('akMe', JSON.stringify(net.me)); } catch (e) {} box.style.display = 'none'; netApplyLook(); net.last = ''; netConnect(); netCount(); };
 }
 function netStart() {
   if (!NET_ON) return; const pn = document.querySelector('#map .pn'), bt = document.createElement('div'), info = document.createElement('div');
   bt.id = 'meBtn'; bt.textContent = 'اسمي وشكلي'; info.id = 'netInfo'; pn.appendChild(info); pn.appendChild(bt); bt.addEventListener('click', () => { document.getElementById('map').style.display = 'none'; netPanel(); });
   addEventListener('pagehide', () => { if (net.up) netPub({ bye: 1 }); });
-  if (net.me && net.me.look === 0 && !isOwner()) net.me.look = 3;
+  if (net.me && net.me.look === 0 && !isOwner()) net.me.look = 3; if (net.me) net.me.name = fixName(net.me.name, net.me.look);
   if (net.me) { netApplyLook(); netConnect(); } else netPanel(); netCount();
 }
 
