@@ -2,7 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const PRE = 'akvillage/v1/';
-const HOMES = 20, BASE = (i) => (i % 3 !== 1 ? 800 : 500);          // نفس أسعار اللعبة: دورين 800، دور واحد 500
+const HOMES = 20, BASE = (i) => (i % 3 !== 1 ? 5000 : 3000);          // نفس أسعار اللعبة: دورين 5000، دور واحد 3000
 const OK_ORIGIN = (o) => !o || o === 'https://bukhalid-salalah.github.io' || /^http:\/\/localhost(:\d+)?$/.test(o);
 
 export class Room extends DurableObject {
@@ -50,10 +50,16 @@ export class Room extends DurableObject {
 
   async webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > 1500) return;
-    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0, o: r ? r.o : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
+    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0, o: r ? r.o : 0, g: r ? r.g : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
     if (Array.isArray(m) && m[0] === 'q') { try { ws.send(JSON.stringify(['q', m[1]])); } catch (e) {} return; }      // قياس سرعة الاتصال
     if (Array.isArray(m) && m[0] === 'o') return this.house(ws, m, r, now);
+    if (Array.isArray(m) && m[0] === 'g') {                    // لاعب يعطي فلوس للاعب ثاني موجود
+      const from = (ws.deserializeAttachment() || {}).id, to = m[1], amt = m[2]; if (now - (r.g || 0) < 2000) return; r.g = now;
+      let dst = null; if (typeof to === 'string' && to !== from && Number.isInteger(amt) && amt >= 1 && amt <= 100000) for (const s of this.ctx.getWebSockets()) if ((s.deserializeAttachment() || {}).id === to) { dst = s; break; }
+      let ok = 0; if (dst) { try { dst.send(JSON.stringify(['g', 'in', amt, from, String(m[3] || '').slice(0, 14)])); ok = 1; } catch (e) {} }
+      try { ws.send(JSON.stringify(['g', 'r', ok, ok ? amt : 0, to])); } catch (e) {} return;
+    }
     if (!Array.isArray(m) || m[0] !== 'x' || typeof m[1] !== 'string' || m[1].length > 60 || m[1].indexOf(PRE) !== 0) return;
     const id = (ws.deserializeAttachment() || {}).id, topic = m[1], kind = topic.charAt(PRE.length);
     if ((kind === 'p' || kind === 't' || kind === 'h' || kind === 'm') && topic !== PRE + kind + '/' + id) return;

@@ -1478,6 +1478,7 @@ function doAction() {
     }
   } else if (action === 'ads') { state.panel = true; adsEl.style.display = 'flex'; }
   else if (action === 'house') houseOpen(hs.near);
+  else if (action === 'give') giveOpen();
 }
 actBtn.addEventListener('click', doAction);
 for (const el of [canvas, document.getElementById('wheel'), document.getElementById('gas'), document.getElementById('brake')]) el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
@@ -1852,7 +1853,7 @@ function netDispatch(topic, q) {                                 // رسالة �
 }
 // ===== البيوت: تشتري من القرية، تعرضه للبيع بسعرك، واللاعبين يشترون منك =====
 const hs = { list: null, near: -1, signs: null, busy: 0, key: (() => { let k = ''; try { k = localStorage.getItem('akHk') || ''; } catch (e) {} if (!/^[a-z0-9]{20,40}$/.test(k)) { k = ''; const a = new Uint8Array(16); crypto.getRandomValues(a); a.forEach(v => k += (v % 36).toString(36)); k += Date.now().toString(36); try { localStorage.setItem('akHk', k); } catch (e) {} } return k; })() };
-const HOME_MAX = 3, homeBase = i => homes[i] && homes[i].two ? 800 : 500, houseEl = document.getElementById('house'), housePn = houseEl.querySelector('.pn');
+const HOME_MAX = 3, homeBase = i => homes[i] && homes[i].two ? 5000 : 3000, houseEl = document.getElementById('house'), housePn = houseEl.querySelector('.pn');
 const nearHome = () => homes.findIndex(h => Math.abs(state.x - h.x) < 3.2 && (state.z - ZE) * h.t > HS_HALF - 0.6 && (state.z - ZE) * h.t < HS_FRONT + 1.6);
 const homeMine = () => hs.list ? hs.list.filter(o => o && o[2]).length : 0;
 function houseSigns() {                                            // لوحة فوق باب كل بيت: للبيع أو اسم صاحبه
@@ -1887,6 +1888,21 @@ function houseOpen(i) {
 }
 function houseBuy(i, price) { if (homeMine() >= HOME_MAX) { toast('تقدر تملك ' + HOME_MAX + ' بيوت بس', true); return; } if (game.money < price) { toast('فلوسك ما تكفي، ناقصك ' + (price - game.money) + ' ريال', true); return; } houseDo(['buy', i, price, net.me ? net.me.name : 'لاعب']); }
 houseEl.addEventListener('click', e => { if (e.target === houseEl) houseShow(false); });
+// ===== تعطي فلوس للاعب واقف جنبك =====
+const give = { to: '', busy: 0 };
+function nearPal() { let best = '', bd = 3.2; for (const id in net.others) { const o = net.others[id]; if (o.role) continue; const d = Math.hypot(o.x - state.x, o.z - state.z); if (d < bd) { bd = d; best = id; } } give.to = best; return !!best; }
+function giveOpen() {
+  const id = give.to, o = net.others[id]; if (!o) return; housePn.innerHTML = ''; const add = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; housePn.appendChild(e); return e; };
+  add('h3', 'عطِ فلوس لـ ' + (o.name || 'اللاعب')); add('p', 'فلوسك: ' + game.money + ' ريال. كم تبغى تعطيه؟');
+  const inp = add('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.placeholder = 'المبلغ بالريال'; for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, e => e.stopPropagation());
+  add('button', 'ارسل الفلوس', 'g').addEventListener('click', () => { const a = Math.floor(+inp.value), now = performance.now(); if (!(a >= 1 && a <= 100000)) { toast('اكتب مبلغ من 1 إلى 100000', true); return; } if (a > game.money) { toast('فلوسك ما تكفي', true); return; }
+    if (!net.srv || !net.up) { toast('ما في اتصال الحين، جرب بعد شوي', true); return; } if (now - give.busy < 2500) return; give.busy = now; netSend(JSON.stringify(['g', id, a, net.me ? net.me.name : 'لاعب'])); });
+  add('button', 'سكّر', 'x').addEventListener('click', () => houseShow(false)); houseShow(true);
+}
+function giveMsg(m) {
+  if (m[1] === 'r') { give.busy = 0; const a = Math.round(+m[3] || 0); if (m[2] && a > 0) { game.money = Math.max(0, game.money - a); saveGame(); toast('عطيت ' + ((net.others[m[4]] || {}).name || 'اللاعب') + ' ' + a + ' ريال'); houseShow(false); } else toast('ما وصلت الفلوس، يمكن اللاعب طلع', true); }
+  else if (m[1] === 'in') { const a = Math.round(+m[2] || 0); if (!(a >= 1 && a <= 100000)) return; game.money += a; saveGame(); const o = net.others[m[3]]; toast((o ? o.name : cleanName(m[4])) + ' عطاك ' + a + ' ريال'); }
+}
 // ===== الشات: أي لاعب يكتب والكل يشوف =====
 const chatLog = document.getElementById('chatLog'), chatBar = document.getElementById('chatBar'), chatIn = chatBar.querySelector('input'), chatSeen = {}; let chatT = 0;
 const cleanMsg = t => { t = String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); const l = t.toLowerCase(); return BADW.some(w => l.indexOf(w) >= 0) || chatBad(l) ? '***' : t; };
@@ -1919,7 +1935,7 @@ function netConnect() {
   if (srv) { const giveUp = setTimeout(() => { if (net.ws === ws && !net.up) { try { ws.close(); } catch (e) {} } }, 6000);
     ws.onopen = () => { clearTimeout(giveUp); net.up = true; net.last = ''; net.ping = 0; netCount(); netSend(JSON.stringify(['o', 'hi', hs.key, net.me ? net.me.name : 'لاعب'])); };
     ws.onmessage = (ev) => { if (typeof ev.data !== 'string' || ev.data.length > 3000) return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!Array.isArray(m)) return;
-      if (m[0] === 'q') { const d = performance.now() - m[1]; if (d >= 0 && d < 5000) { net.ping = net.ping ? net.ping * 0.6 + d * 0.4 : d; netCount(); } } else if (m[0] === 'o') houseMsg(m); else if (m[0] === 'x' && typeof m[1] === 'string') netDispatch(m[1], m[2]); }; }
+      if (m[0] === 'q') { const d = performance.now() - m[1]; if (d >= 0 && d < 5000) { net.ping = net.ping ? net.ping * 0.6 + d * 0.4 : d; netCount(); } } else if (m[0] === 'o') houseMsg(m); else if (m[0] === 'g') giveMsg(m); else if (m[0] === 'x' && typeof m[1] === 'string') netDispatch(m[1], m[2]); }; }
   else ws.onopen = () => { const will = _te.encode('{"bye":1}'), wl = new Uint8Array([will.length >> 8, will.length & 255]);
     ws.send(mqPack(0x10, [mqStr('MQTT'), new Uint8Array([4, 0x06, 0, 30]), mqStr('akv' + net.id), mqStr(NET_TOPIC + net.id), wl, will])); };
   if (!srv) ws.onmessage = (ev) => { const d = new Uint8Array(ev.data), b = new Uint8Array(net.buf.length + d.length); b.set(net.buf); b.set(d, net.buf.length); net.buf = b; netParse(); };
@@ -2188,6 +2204,7 @@ function updateHud() {
     if (nearCar && !room && nearCar.kind === 'remote') { action = 'rideCar'; label = 'اركب مع ' + ((net.others[nearCar.drv] || {}).name || 'اللاعب'); }
     else if (nearCar && !room) { action = 'enterCar'; label = 'اركب السيارة'; }
     else if (room === officeRoom) { action = 'ads'; label = 'لوحة الإعلانات'; }
+    else if (!room && net.srv && net.up && nearPal()) { action = 'give'; label = 'عطِ فلوس لـ ' + (net.others[give.to].name || 'اللاعب'); }
     else if (!room && hs.list) { const i = nearHome(); if (i >= 0) { action = 'house'; hs.near = i; const o = hs.list[i]; label = o ? (o[2] ? 'بيتك (رقم ' + (i + 1) + ')' : o[1] > 0 ? 'بيت للبيع · ' + o[1] + ' ريال' : 'بيت ' + cleanName(o[0])) : 'اشتر البيت · ' + homeBase(i) + ' ريال'; } }
   }
   { const v = state.car, lc = v || state.lastCar, nearSt = state.x > 1.5 && Math.abs(state.z - STATION_Z) < 14.5 && !room; let ft = '', fb = '';
