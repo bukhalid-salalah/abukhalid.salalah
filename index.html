@@ -1775,9 +1775,9 @@ function startDelivery(name) {
   const to = all[Math.floor(Math.random() * all.length)], d = placeDist(to, from), pay = Math.max(10, Math.round(d / 6)), secs = Math.round(35 + d / 2.2);
   job = { kind: 'delivery', to, pay, end: performance.now() + secs * 1000 }; setBeacon(to, 0xffd84a); toast('خذ الطلب ووصّله إلى ' + to.name);
 }
-function newFare() { const all = shopPlaces(); if (!all.length) return; const at = all[Math.floor(Math.random() * all.length)];
+function newFare() { const all = destPlaces(); if (!all.length) return; const at = all[Math.floor(Math.random() * all.length)];
   if (!fare) { const g = makePersonSprite('people'); fare = { g }; npcs.push(fare.npc = { g, s: g.userData.s, x: 0, z: 0, fx: 0, fz: 0, t: Math.floor(Math.random() * 4) }); }
-  fare.at = at; fare.wait = false; const x = at.side * (ROAD_HALF + 1.3); fare.g.visible = true; fare.g.position.set(x, FL, at.z + 3); fare.npc.x = x; fare.npc.z = at.z + 3; fare.npc.fx = -at.side; }
+  fare.at = at; fare.wait = false; const x = at.house ? at.x + 2.6 : at.side * (ROAD_HALF + 1.3), z = at.house ? ZE + at.t * (HS_HALF + 1.3) : at.z + 3; fare.g.visible = true; fare.g.position.set(x, FL, z); fare.npc.x = x; fare.npc.z = z; fare.npc.fx = at.house ? 0 : -at.side; fare.npc.fz = at.house ? -at.t : 0; }
 function updateJobs() {
   if (!fare) newFare();
   const now = performance.now(); let txt = '';
@@ -2033,7 +2033,7 @@ function mapShow(on) {
 function mapTick() {
   const put = (e, x, z, on) => { e.style.display = on ? 'block' : 'none'; if (on) { e.style.left = 'calc(50% + ' + Math.max(-22, Math.min(22, x * 3)) + 'px)'; e.style.top = mapY(z) + 'px'; } };
   put(mapMk.me, state.x, state.z, true); put(mapMk.ks, KIOSK[0], KIOSK[1], true);
-  put(mapMk.tx, fare && fare.at ? fare.at.side * 6 : 0, fare && fare.at ? fare.at.z : 0, !!(fare && fare.at && !fare.wait && !job));
+  put(mapMk.tx, fare && fare.at ? placeX(fare.at) : 0, fare && fare.at ? placeZ(fare.at) : 0, !!(fare && fare.at && !fare.wait && !job));
   put(mapMk.jb, job ? placeX(job.to) : 0, job ? placeZ(job.to) : 0, !!job);
 }
 document.getElementById('mapBtn').addEventListener('click', () => mapShow(true)); mapEl.querySelector('.x').addEventListener('click', () => mapShow(false)); mapEl.addEventListener('click', e => { if (e.target === mapEl) mapShow(false); });
