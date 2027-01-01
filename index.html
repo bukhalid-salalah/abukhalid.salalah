@@ -598,7 +598,7 @@ const CARS = [   // نفس ترتيب الصفوف في cars.webp
 const FW = [[1.004,1.0],[1.037,1.0],[1.021,1.004],[1.051,1.0],[1.061,1.0],[1.026,1.0],[1.018,1.0],[1.068,1.0]];   // عرض صورة القدّام/الورا مع المرايات
 const WHEELS = [[[0.1444,0.1597,0.0552],[0.7427,0.1508,0.0521]],[[0.1687,0.1903,0.0562],[0.7655,0.1903,0.0562]],[[0.1767,0.2247,0.0538],[0.7933,0.2247,0.0538]],[[0.1674,0.2036,0.0557],[0.769,0.207,0.0567]],[[0.1672,0.2064,0.0499],[0.7953,0.2064,0.0499]],[[0.1603,0.1677,0.0562],[0.7555,0.1639,0.0548]],[[0.1601,0.1553,0.0565],[0.7797,0.1587,0.0578]],[[0.1767,0.2441,0.0557],[0.7836,0.2441,0.0557]]];   // [x, y, r] من عرض صورة الجنب
 CARS.forEach((c, i) => { c.wh = WHEELS[i]; c.atlas = i < 4 ? 'cars' : 'cars2'; c.fr = SPR[c.atlas][i % 4]; c.ppm = c.fr[2][2] / c.L; });
-const ATLAS = { cars: [2048, 2048], cars2: [2048, 2048], akback: [2048, 1024], people: [1024, 1024], akwave: [500, 900], pwalk: [2048, 2048] };
+const ATLAS = { cars: [2048, 2048], cars2: [2048, 2048], akback: [2048, 1024], people: [1024, 1024], akwave: [500, 900], pwalk: [2048, 2560] };
 const sprMats = {};
 function sprMaterial(key) {
   if (sprMats[key]) return sprMats[key];
@@ -628,7 +628,7 @@ function blob(w, l) {     // ظل ناعم تحت الشخصية أو السيا
   const m = new THREE.Mesh(g, blobMat); m.scale.set(w, 1, l); return m;
 }
 // مشي الشخصيات الأربع: لكل شخصية ٤ صور من ورا و٤ من قدام (واقف، خطوة، وسط، خطوة)
-const PW = (look, front, i) => [(front ? 4 : 0) * 256 + i * 256, (look - 1) * 512, 256, 512], PW_PPM = 452 / 1.76, WALK = [1, 2, 3, 2];
+const PW = (look, front, i) => [(front ? 4 : 0) * 256 + i * 256, (look ? look - 1 : 4) * 512, 256, 512], PW_PPM = 452 / 1.76, WALK = [1, 2, 3, 2];
 const AK_PPM = SPR.ak[0][0][3] / 1.72, NPC_PPM = [SPR.npc[0][0][3] / 1.76, SPR.npc[1][0][3] / 1.76];
 const npcs = [];
 function makePersonSprite(key) {
@@ -1296,7 +1296,7 @@ function buildWorld() {
     const v = addVehicle(type, 0, 0, 0, 'traffic'); v.s = f * pathLen; v.cruise = 7.5 + (f * 10 % 3);
     const o = pathAt(v.s, {}); v.x = o.x; v.z = o.z; v.th = o.th;
   });
-  player = makePersonSprite('akback');
+  player = makePersonSprite(IMG.pwalk ? 'pwalk' : 'akback');
 }
 
 /* =====================================================================
@@ -1396,7 +1396,7 @@ function updateFoot(dt, fwd, turn) {
   state.y += (raised - state.y) * Math.min(1, dt * 14);
   const u = player.userData, mv = Math.abs(state.speed) / 7.6;
   u.phase += dt * 11 * mv;
-  if (u.s.userData.key === 'pwalk') setFrame(u.s, PW(Math.max(1, net.me.look), 0, mv > 0.08 ? WALK[Math.floor(u.phase) % 4] : 0), PW_PPM, false);
+  if (u.s.userData.key === 'pwalk') setFrame(u.s, PW(net.me ? net.me.look : 0, 0, mv > 0.08 ? WALK[Math.floor(u.phase) % 4] : 0), PW_PPM, false);
   else if (u.s.userData.key === 'people') { setWalker(u.s, SPR.npc[1][Math.max(0, net.me.look - 1)], NPC_PPM[1]); u.wk = (u.wk || 0) + ((mv > 0.08 ? 1 : 0) - (u.wk || 0)) * Math.min(1, dt * 10); animWalker(u.s, u.phase * 1.25, u.wk); }
   else setFrame(u.s, SPR.ak[0][mv > 0.08 ? [1, 2, 3, 2][Math.floor(u.phase) % 4] : 0], AK_PPM, false);
   player.position.set(state.x, state.y, state.z);
@@ -1716,7 +1716,7 @@ function netCount() { const el = document.getElementById('netInfo'); if (el) el.
 function netFace(o, dx, dz, moving, dt) {                      // يختار صورة قدّام أو ورا حسب اتجاه اللاعب والكاميرا
   const front = Math.sin(o.th) * dx + Math.cos(o.th) * dz < 0 ? 1 : 0;      // th مثل اللاعب: يمشي باتجاه (-sin, -cos)
   o.phase += dt * 11 * (moving ? 1 : 0); const step = (o.mv || 0) > 0.4 ? WALK[Math.floor(o.phase) % 4] : 0;
-  let key, fr, ppm; if (o.look === 0) { if (front) { key = 'akwave'; fr = AKW; ppm = AKW[3] / 1.72; } else { key = 'akback'; fr = SPR.ak[0][step]; ppm = AK_PPM; } }
+  let key, fr, ppm; if (IMG.pwalk) { key = 'pwalk'; fr = PW(o.look, front, step); ppm = PW_PPM; } else if (o.look === 0) { if (front) { key = 'akwave'; fr = AKW; ppm = AKW[3] / 1.72; } else { key = 'akback'; fr = SPR.ak[0][step]; ppm = AK_PPM; } }
   else if (IMG.pwalk) { key = 'pwalk'; fr = PW(o.look, front, step); ppm = PW_PPM; }
   else { key = 'people'; fr = SPR.npc[front ? 0 : 1][o.look - 1]; ppm = NPC_PPM[front ? 0 : 1]; }
   if (o.key !== key) { if (o.s) o.man.remove(o.s); o.s = (key === 'akback' || key === 'pwalk') ? makeSprite(key) : makeWalker(key); o.man.add(o.s); o.key = key; }
@@ -1769,14 +1769,14 @@ function netCars(dt) {                                          // تحريك ا
 function netRideOut() { const v = state.ride; if (!v) return; const lx = -Math.cos(v.th), lz = Math.sin(v.th); state.ride = null; player.visible = true; state.speed = 0;
   for (const k of [-1.75, 1.75, -2.4, 2.4, -3.2, 3.2]) { const x = v.x + lx * k, z = v.z + lz * k; if (walkable(x, z) && !insideAnyCar(x, z, 0.25)) { state.x = x; state.z = z; state.th = v.th; return; } } }
 function netApplyLook() {                                       // شكلي أنا في اللعبة
-  const u = player.userData, look = net.me ? net.me.look : 0, key = look === 0 ? 'akback' : IMG.pwalk ? 'pwalk' : 'people'; if (u.s.userData.key === key) { u.s.userData.f = -1; return; }
+  const u = player.userData, look = net.me ? net.me.look : 0, key = IMG.pwalk ? 'pwalk' : look === 0 ? 'akback' : 'people'; if (u.s.userData.key === key) { u.s.userData.f = -1; return; }
   player.remove(u.s); u.s = key === 'people' ? makeWalker(key) : makeSprite(key); player.add(u.s);
 }
 function netPanel() {
   if (!NET_ON) return; const box = document.getElementById('me'); box.style.display = 'flex'; const inp = box.querySelector('input'), row = box.querySelector('.looks'); let pick = net.me ? net.me.look : (isOwner() ? 0 : 3); if (pick === 0 && !isOwner()) pick = 3; inp.value = net.me ? net.me.name : '';
   const lockName = () => { if (pick === 0) { inp.dataset.old = inp.value === AKN ? (inp.dataset.old || '') : inp.value; inp.value = AKN; inp.readOnly = true; inp.style.opacity = .7; } else if (inp.readOnly) { inp.readOnly = false; inp.style.opacity = 1; inp.value = inp.dataset.old || ''; } }; lockName();
   row.innerHTML = ''; LOOKS.forEach((nm, i) => { const bt = document.createElement('button'), c = document.createElement('canvas'), sp = document.createElement('span'); c.width = 90; c.height = 150; const g = c.getContext('2d');
-    const im = i === 0 ? IMG.akwave : IMG.people, r = i === 0 ? AKW : SPR.npc[0][i - 1]; if (im) { const sc = Math.min(90 / r[2], 150 / r[3]); g.drawImage(im, r[0], r[1], r[2], r[3], (90 - r[2] * sc) / 2, 150 - r[3] * sc, r[2] * sc, r[3] * sc); }
+    const im = IMG.pwalk || (i === 0 ? IMG.akwave : IMG.people), r = IMG.pwalk ? PW(i, 1, 0) : i === 0 ? AKW : SPR.npc[0][i - 1]; if (im) { const sc = Math.min(90 / r[2], 150 / r[3]); g.drawImage(im, r[0], r[1], r[2], r[3], (90 - r[2] * sc) / 2, 150 - r[3] * sc, r[2] * sc, r[3] * sc); }
     sp.textContent = nm + (i === 0 && !isOwner() ? ' (مقفول)' : ''); bt.appendChild(c); bt.appendChild(sp); if (i === pick) bt.className = 'on'; bt.onclick = async () => { if (i === 0 && !isOwner()) { if (!(await ownerAsk(box))) return; sp.textContent = nm; } pick = i; row.querySelectorAll('button').forEach((q, j) => q.className = j === i ? 'on' : ''); lockName(); }; row.appendChild(bt); });
   const xb = box.querySelector('.x'); xb.style.display = net.me ? '' : 'none'; xb.onclick = () => { box.style.display = 'none'; };
   box.querySelector('.go').onclick = () => { net.me = { name: fixName(inp.value, pick), look: pick }; try { localStorage.setItem('akMe', JSON.stringify(net.me)); } catch (e) {} box.style.display = 'none'; netApplyLook(); net.last = ''; netConnect(); netCount(); };
