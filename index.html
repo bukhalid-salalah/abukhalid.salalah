@@ -118,7 +118,7 @@
   body.driving #mapBtn { top: 42%; } body.inshop #jobBtn { display: none; }
   #speed { top: auto; bottom: 186px; left: 16px; font-size: 15px; padding: 2px 10px; }
   #fuel { top: auto; bottom: 222px; left: 16px; }
-  #job { top: 38px; right: 8px; max-width: 72vw; } body:not(.jobopen) #job { display: none !important; }
+  #job { top: 64px; right: 8px; max-width: 72vw; } body:not(.jobopen) #job { display: none !important; }
   #toast { top: 44px; }
   #me { position: fixed; inset: 0; z-index: 15; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
   #me .pn { width: min(94vw, 420px); max-height: 94vh; overflow: auto; background: #123c46; border-radius: 18px; padding: 14px 12px; box-sizing: border-box; text-align: center; color: #fff; font: 600 13px Cairo, sans-serif; }
@@ -1722,9 +1722,9 @@ function hungryBlock() { if (!starving() || game.money < 2) return false; toast(
 function saveGame() { drawWallet(); try { localStorage.setItem('akGame', JSON.stringify(game)); } catch (e) {} }
 saveGame();
 let toastT = 0;
-const DAILY = [{ k: 'delivery', n: 3, t: 'وصّل 3 طلبات', r: 15 }, { k: 'taxi', n: 3, t: 'وصّل 3 زباين تاكسي', r: 15 }, { k: 'delivery', n: 2, t: 'وصّل طلبين', r: 10 }, { k: 'shift', n: 2, t: 'داوم في وظيفتين من مكتب التوظيف', r: 20 }, { k: 'wheel', n: 3, t: 'لف عجلة الحظ 3 مرات', r: 8 }];
+const DAILY = [{ k: 'trip', n: 3, t: 'وصّل 3 مشاوير (طلبات أو تاكسي)', r: 50 }, { k: 'trip', n: 4, t: 'وصّل 4 مشاوير (طلبات أو تاكسي)', r: 60 }, { k: 'trip', n: 2, t: 'وصّل مشوارين (طلبات أو تاكسي)', r: 35 }, { k: 'shift', n: 2, t: 'داوم في وظيفتين من مكتب التوظيف', r: 60 }, { k: 'wheel', n: 3, t: 'لف عجلة الحظ 3 مرات', r: 25 }];
 function today() { const d = new Date(), ds = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!game.day || game.day.d !== ds) { game.day = { d: ds, i: (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % DAILY.length, c: 0, done: false }; } return game.day; }
-function dayTick(kind) { const t = today(), q = DAILY[t.i]; if (t.done || q.k !== kind) return; t.c++; if (t.c >= q.n) { t.done = true; game.money += q.r; setTimeout(() => toast('خلصت تحدي اليوم! جائزتك ' + q.r + ' ريال'), 2400); } saveGame(); }
+function dayTick(kind) { if (kind === 'delivery' || kind === 'taxi') kind = 'trip'; const t = today(), q = DAILY[t.i]; if (t.done || q.k !== kind) return; t.c++; if (t.c >= q.n) { t.done = true; game.money += q.r; setTimeout(() => toast('خلصت تحدي اليوم! جائزتك ' + q.r + ' ريال'), 2400); } saveGame(); }
 function dayText() { const t = today(), q = DAILY[t.i]; return t.done ? 'تحدي اليوم: خلصته ✓ تعال باكر' : 'تحدي اليوم: <b>' + q.t + '</b> (' + t.c + '/' + q.n + ') · جائزة ' + q.r + ' ريال'; }
 function toast(t, bad) { toastEl.textContent = t; toastEl.className = bad ? 'bad' : ''; toastEl.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => toastEl.style.display = 'none', 2200); }
 function menuFor(name) { if (!name) return null; if (name === OFFICE_NAME) return 'work'; if (name === JOBS_NAME) return 'jobs'; if (MENU[name]) return MENU[name]; const k = Object.keys(MENU).find(q => name.indexOf(q) === 0); return k ? MENU[k] : null; }
@@ -1768,7 +1768,7 @@ function startDelivery(name) {
   if (hungryBlock()) return;
   if (job) { toast('عندك شغل ما خلص، خلصه أول', true); return; }
   const from = places.find(p => p.name === name), all = shopPlaces().filter(p => from && Math.abs(p.z - from.z) > 45); if (!all.length) return;
-  const to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - from.z), pay = Math.max(3, Math.round(d / 18)), secs = Math.round(35 + d / 2.2);
+  const to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - from.z), pay = Math.max(10, Math.round(d / 6)), secs = Math.round(35 + d / 2.2);
   job = { kind: 'delivery', to, pay, end: performance.now() + secs * 1000 }; setBeacon(to, 0xffd84a); toast('خذ الطلب ووصّله إلى ' + to.name);
 }
 function newFare() { const all = shopPlaces(); if (!all.length) return; const at = all[Math.floor(Math.random() * all.length)];
@@ -1786,7 +1786,7 @@ function updateJobs() {
     const p = fare.at, v = state.car;
     if (v && Math.abs(v.speed) < 1.5 && Math.hypot(v.x - fare.g.position.x, v.z - fare.g.position.z) < 6.5) {
       const all = shopPlaces().filter(q => Math.abs(q.z - p.z) > 45), to = all[Math.floor(Math.random() * all.length)], d = Math.abs(to.z - p.z);
-      fare.wait = true; fare.g.visible = false; job = { kind: 'taxi', to, pay: Math.max(2, Math.round(d / 22)), end: now + Math.round(30 + d / 2.2) * 1000 }; setBeacon(to, 0x52e08a); toast('الزبون: وصلني ' + to.name + ' لو سمحت');
+      fare.wait = true; fare.g.visible = false; job = { kind: 'taxi', to, pay: Math.max(8, Math.round(d / 7)), end: now + Math.round(30 + d / 2.2) * 1000 }; setBeacon(to, 0x52e08a); toast('الزبون: وصلني ' + to.name + ' لو سمحت');
     } else txt = 'زبون تاكسي عند <b>' + p.name + '</b>';
     if (!job) { if (!beacon || !beacon.visible || beacon.userData.p !== p) { setBeacon(p, 0x52e08a); beacon.userData.p = p; } }
   }
