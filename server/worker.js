@@ -2,10 +2,11 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const PRE = 'akvillage/v1/';
+const HOMES = 20, BASE = (i) => (i % 3 !== 1 ? 800 : 500);          // نفس أسعار اللعبة: دورين 800، دور واحد 500
 const OK_ORIGIN = (o) => !o || o === 'https://bukhalid-salalah.github.io' || /^http:\/\/localhost(:\d+)?$/.test(o);
 
 export class Room extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.ret = null; this.saved = 0; this.rate = new WeakMap(); }
+  constructor(ctx, env) { super(ctx, env); this.ret = null; this.saved = 0; this.rate = new WeakMap(); this.own = null; }
 
   async fetch(req) {
     const url = new URL(req.url);
@@ -22,16 +23,37 @@ export class Room extends DurableObject {
     if (!this.ret) this.ret = (await this.ctx.storage.get('ret')) || {};
     const old = Date.now() - 1800000;
     for (const k in this.ret) { if (this.ret[k][1] < old) { delete this.ret[k]; continue; } try { ws.send(JSON.stringify(['x', k, this.ret[k][0]])); } catch (e) {} }
+    await this.loadOwn(); try { ws.send(this.ownList('')); } catch (e) {}
     return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  // ===== البيوت: 20 بيت، كل واحد له صاحب (اسم + مفتاح سري) وسعر بيع =====
+  async loadOwn() { if (!this.own) { this.own = (await this.ctx.storage.get('own')) || { h: [], cr: {} }; for (let i = 0; i < HOMES; i++) if (!this.own.h[i]) this.own.h[i] = null; this.own.h.length = HOMES; } }
+  ownList(key) { return JSON.stringify(['o', 'l', this.own.h.map(x => x ? [x.n, x.p, key && x.k === key ? 1 : 0] : 0)]); }
+  ownCast() { for (const s of this.ctx.getWebSockets()) { try { s.send(this.ownList((s.deserializeAttachment() || {}).k || '')); } catch (e) {} } }
+  async ownPay(key) { const amt = this.own.cr[key]; if (!(amt > 0)) return; let sent = false; for (const s of this.ctx.getWebSockets()) { if (((s.deserializeAttachment() || {}).k) !== key) continue; try { s.send(JSON.stringify(['o', 'cr', amt])); sent = true; } catch (e) {} break; } if (sent) delete this.own.cr[key]; }
+  async house(ws, m, r, now) {
+    await this.loadOwn(); const att = ws.deserializeAttachment() || {}, op = m[1], name = (s) => String(s || '').replace(/[\u0000-\u001f<>&"'`\\\/]/g, '').trim().slice(0, 14) || 'لاعب';
+    if (op === 'hi') { if (typeof m[2] !== 'string' || !/^[a-z0-9]{20,40}$/.test(m[2])) return; att.k = m[2]; ws.serializeAttachment(att); const nm = name(m[3]); let ch = false; for (const x of this.own.h) if (x && x.k === att.k && x.n !== nm) { x.n = nm; ch = true; }
+      const had = this.own.cr[att.k] > 0; await this.ownPay(att.k); if (ch) this.ownCast(); else try { ws.send(this.ownList(att.k)); } catch (e) {} if (ch || had) await this.ctx.storage.put('own', this.own); return; }
+    if (!att.k || now - (r.o || 0) < 800) return; r.o = now; const i = m[2], h = this.own.h; if (!Number.isInteger(i) || i < 0 || i >= HOMES) return;
+    const reply = (ok, amt, why) => { try { ws.send(JSON.stringify(['o', 'r', op, i, ok ? 1 : 0, amt || 0, why || ''])); } catch (e) {} }, cur = h[i], mine = h.filter(x => x && x.k === att.k).length;
+    if (op === 'buy') { const price = cur ? cur.p : BASE(i); if ((cur && (cur.k === att.k || !(cur.p > 0))) || m[3] !== price) return reply(false, 0, 'no'); if (mine >= 3) return reply(false, 0, 'max');
+      if (cur) this.own.cr[cur.k] = (this.own.cr[cur.k] || 0) + price; h[i] = { n: name(m[4]), k: att.k, p: 0 }; reply(true, price); if (cur) await this.ownPay(cur.k); }
+    else if (op === 'sell') { const p = m[3]; if (!cur || cur.k !== att.k || !Number.isInteger(p) || p < 0 || p > 999999) return reply(false); cur.p = p; reply(true, p); }
+    else if (op === 'drop') { if (!cur || cur.k !== att.k) return reply(false); h[i] = null; reply(true, Math.floor(BASE(i) / 2)); }
+    else return;
+    await this.ctx.storage.put('own', this.own); this.ownCast();
   }
 
   cast(from, text) { for (const s of this.ctx.getWebSockets()) { if (s === from) continue; try { s.send(text); } catch (e) {} } }
 
   async webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > 1500) return;
-    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
+    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0, o: r ? r.o : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
     if (Array.isArray(m) && m[0] === 'q') { try { ws.send(JSON.stringify(['q', m[1]])); } catch (e) {} return; }      // قياس سرعة الاتصال
+    if (Array.isArray(m) && m[0] === 'o') return this.house(ws, m, r, now);
     if (!Array.isArray(m) || m[0] !== 'x' || typeof m[1] !== 'string' || m[1].length > 60 || m[1].indexOf(PRE) !== 0) return;
     const id = (ws.deserializeAttachment() || {}).id, topic = m[1], kind = topic.charAt(PRE.length);
     if ((kind === 'p' || kind === 't' || kind === 'h' || kind === 'm') && topic !== PRE + kind + '/' + id) return;
