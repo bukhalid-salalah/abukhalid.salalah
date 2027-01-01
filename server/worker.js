@@ -16,7 +16,7 @@ export class Room extends DurableObject {
     }
     if (url.pathname === '/export-own') { await this.loadOwn(); return new Response(JSON.stringify(this.own)); }      // داخلي: ما يوصله أحد من برا
     if (req.headers.get('x-main') === '1' && !this.own && !(await this.ctx.storage.get('mig'))) {
-      try { const old = await (await this.env.ROOM.get(this.env.ROOM.idFromName('village-2')).fetch('https://x/export-own')).json(); if (old && Array.isArray(old.h)) { await this.ctx.storage.put('own', { h: old.h, cr: old.cr || {} }); await this.ctx.storage.put('mig', 1); } } catch (e) {}
+      try { const old = await (await this.env.ROOM.get(this.env.ROOM.idFromName('village-11')).fetch('https://x/export-own')).json(); if (old && Array.isArray(old.h)) { await this.ctx.storage.put('own', { h: old.h, cr: old.cr || {} }); await this.ctx.storage.put('mig', 1); } } catch (e) {}
     }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('ws only', { status: 426 });
     const id = url.searchParams.get('id') || '';
@@ -95,11 +95,11 @@ export default {
     if (url.pathname !== '/ws' && url.pathname !== '/where') return new Response('abukhalid game server');
     if (url.pathname === '/ws' && !OK_ORIGIN(req.headers.get('Origin'))) return new Response('no', { status: 403 });
     const r = url.searchParams.get('r');                       // غرف تجربة في أماكن ثانية، عشان نقيس أي مكان أسرع للاعبين
-    if (r === 'sin') return env.ROOM.get(env.ROOM.idFromName('village-3'), { locationHint: 'apac' }).fetch(req);      // غرفة تجربة في سنغافورة
+    if (r === 'sin') return env.ROOM.get(env.ROOM.idFromName('village-5'), { locationHint: 'apac' }).fetch(req);      // غرفة تجربة في سنغافورة
     if (r && ['me', 'eeur', 'weur', 'apac', 'afr', 'enam'].indexOf(r) >= 0) return env.ROOM.get(env.ROOM.idFromName('probe2-' + r), { locationHint: r }).fetch(req);
-    // الغرفة الرئيسية في آسيا (هونج كونج): القياس من عمان طلعها أسرع مكان. أول مرة تنقل بيوت الغرفة القديمة
+    // الغرفة الرئيسية في سنغافورة: القياس من عمان طلعها أسرع مكان (123ms). أول مرة تنقل بيوت الغرفة القديمة
     const n = url.searchParams.get('n'); if (url.pathname === '/where' && /^(1?\d)$/.test(n || '')) return env.ROOM.get(env.ROOM.idFromName('village-' + n), { locationHint: 'apac' }).fetch(req);      // مؤقت: نشوف أي غرفة طلعت في هونج كونج
     const h = new Headers(req.headers); h.set('x-main', '1');
-    return env.ROOM.get(env.ROOM.idFromName('village-11'), { locationHint: 'apac' }).fetch(new Request(req, { headers: h }));
+    return env.ROOM.get(env.ROOM.idFromName('village-3'), { locationHint: 'apac' }).fetch(new Request(req, { headers: h }));
   },
 };
