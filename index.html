@@ -84,6 +84,7 @@
   #luck .box { position: relative; width: 230px; height: 230px; } #luck .w { width: 100%; height: 100%; border-radius: 50%; border: 7px solid #1b1b1b; box-sizing: border-box; position: relative; }
   #luck .w span { position: absolute; left: 50%; top: 50%; width: 40px; height: 30px; margin: -15px 0 0 -20px; text-align: center; color: #fff; font: 900 22px/30px Cairo, sans-serif; }
   #luck .box::before { content: ''; position: absolute; z-index: 2; left: 50%; top: -12px; margin-left: -13px; border: 13px solid transparent; border-top: 24px solid #ffd84a; filter: drop-shadow(0 2px 0 #1b1b1b); }
+  #mini { position: fixed; z-index: 5; top: 96px; left: 12px; width: 116px; height: 116px; border-radius: 50%; display: none; box-shadow: 0 2px 10px rgba(0,0,0,.35); touch-action: manipulation; } body.driving #mini { top: 180px; }
   #mapBtn { position: fixed; z-index: 5; top: 58px; left: 12px; padding: 5px 14px; border-radius: 12px; border: 2px solid #ffd84a; background: rgba(20,24,32,.85); color: #ffd84a; font: 800 14px Cairo, sans-serif; }
   body.driving #mapBtn { top: 142px; } body.inshop #mapBtn { display: none; }
   #map { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
@@ -96,7 +97,7 @@
   #map .sh.L { left: 3px; } #map .sh.R { right: 3px; } #map .sh.fuel { background: #c8232c; color: #fff; } #map .sh.own { background: #ffd84a; } #map .sh.jobs { background: #0f5c4a; color: #ffd84a; } #map .sh.board { background: #1d4ed8; color: #fff; }
   #map .mk { position: absolute; z-index: 3; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #1b1b1b; box-sizing: border-box; }
   #map .mk.me { background: #ffd84a; width: 20px; height: 20px; margin: -10px 0 0 -10px; z-index: 4; box-shadow: 0 0 0 4px rgba(255,216,74,.45); } #map .mk.tx { background: #52e08a; } #map .mk.jb { background: #ff5a4a; } #map .mk.ks { background: #c05cff; }
-  #map .lg { margin-top: 8px; color: #fff; font: 700 12px Cairo, sans-serif; text-align: center; } #map .lg i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #1b1b1b; vertical-align: middle; margin: 0 4px 0 10px; }
+  #map .lg { margin-top: 8px; color: #fff; font: 700 11px Cairo, sans-serif; text-align: center; white-space: nowrap; } #map .lg i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #1b1b1b; vertical-align: middle; margin: 0 3px 0 6px; }
   #wallet small { display: block; font-size: 11px; color: #fff; text-align: right; } #wallet small i { display: inline-block; width: 46px; height: 8px; border-radius: 4px; background: #444; vertical-align: middle; overflow: hidden; margin: 0 4px; } #wallet small i u { display: block; height: 100%; background: #ffb347; } #wallet small.low { color: #ff8a7a; } #wallet small.low i u { background: #ff5a4a; }
   #job { position: fixed; z-index: 6; top: 124px; right: 12px; max-width: 54vw; padding: 7px 12px; border-radius: 12px; background: rgba(15,90,60,.92); color: #fff; font: 800 13px/1.5 Cairo, sans-serif; display: none; text-align: right; }
   #job b { color: #ffd84a; }
@@ -113,6 +114,7 @@
   #place { top: 8px; left: 8px; font-size: 11px; padding: 3px 9px; border-radius: 9px; max-width: 44vw; }
   #wallet { top: 8px; right: 8px; font-size: 12px; padding: 3px 9px; border-radius: 9px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
   #wallet small { margin: 0 !important; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; }
+  #mini, body.driving #mini { top: 68px; left: 8px; width: 96px; height: 96px; }
   #mapBtn, #jobBtn { position: fixed; z-index: 5; right: 8px; left: auto; top: 42%; padding: 4px 10px; border-radius: 10px; border: 2px solid #ffd84a; background: rgba(20,24,32,.8); color: #ffd84a; font: 800 12px Cairo, sans-serif; touch-action: manipulation; }
   #jobBtn { top: calc(42% + 36px); border-color: #52e08a; color: #52e08a; } #jobBtn.on { background: #0f5a3c; color: #fff; }
   body.driving #mapBtn { top: 42%; } body.inshop #jobBtn { display: none; }
@@ -152,9 +154,9 @@
 <div id="menu"><h4></h4><div class="ops"></div></div>
 <div id="toast"></div> 
 <div id="job"></div>
-<button id="mapBtn">الخارطة</button>
+<button id="mapBtn">الخارطة</button><canvas id="mini" width="232" height="232"></canvas>
 <button id="jobBtn">المهام</button>
-<div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة قرية أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ</div></div></div>
+<div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة قرية أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ<i style="background:#5ab4ff"></i>لاعبين</div></div></div>
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
 <div id="luck"><div class="box"><div class="w"></div></div></div>
@@ -2020,25 +2022,68 @@ fuelBtn.addEventListener('click', () => { const v = state.car; if (fuelBtn.textC
     const pay = Math.min(cost, game.money); v.fuel = Math.min(1, v.fuel + need * pay / cost); game.money -= pay; saveGame(); toast(pay < cost ? 'عبّيت بـ ' + pay + ' ريال (فلوسك ما تكفي فل)' : 'عبّيت فل بـ ' + pay + ' ريال'); }
   else { const c = state.lastCar; if (!c) return; if (game.money < CAN_PRICE) { toast('فلوسك ما تكفي للجالون', true); return; } game.money -= CAN_PRICE; c.fuel = Math.min(1, c.fuel + 0.3); c.dry = false; saveGame(); toast('اشتريت جالون وصبيته في سيارتك'); } });
 /* ---------- الخارطة ---------- */
-const mapEl = document.getElementById('map'), mapSt = mapEl.querySelector('.st'), MAP_ROW = 27, MAP_H = SLOTS_PER_SIDE * MAP_ROW + 30; let mapOpen = false, mapMk = {};
-const mapY = z => Math.max(6, Math.min(MAP_H - 6, MAP_H - 15 - (-z - 5) / SLOT * MAP_ROW));
+const mapEl = document.getElementById('map'), mapSt = mapEl.querySelector('.st'); let mapOpen = false, mapBig = null, mapCv = null, mapK = 1;
+const MW = { x0: -(HS_LEN + 12), x1: HS_LEN + 12, z0: ZE - HS_FRONT - 15, z1: PZ1 + 6 };          // حدود القرية كلها: الشارع، الدوارين، الساحة، حارة البيوت
+function mapPaint(k, labels) {                                   // يرسم القرية من فوق (k = بكسل لكل متر)
+  const c = document.createElement('canvas'); c.width = Math.round((MW.x1 - MW.x0) * k); c.height = Math.round((MW.z1 - MW.z0) * k); const g = c.getContext('2d'), X = x => (x - MW.x0) * k, Z = z => (z - MW.z0) * k;
+  const R = (col, xa, za, xb, zb) => { g.fillStyle = col; g.fillRect(X(Math.min(xa, xb)), Z(Math.min(za, zb)), Math.abs(xb - xa) * k, Math.abs(zb - za) * k); }, C = (col, x, z, r) => { g.fillStyle = col; g.beginPath(); g.arc(X(x), Z(z), r * k, 0, 7); g.fill(); };
+  const T = (txt, x, z, px, col, al) => { g.font = '800 ' + Math.round(px) + 'px Cairo, sans-serif'; g.fillStyle = col; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText(txt, X(x), Z(z)); };
+  const ROADC = '#555a61', WALK = '#cfc7b6', fs = labels ? Math.max(15, 5.6 * k) : 0;
+  g.fillStyle = '#dccf9f'; g.fillRect(0, 0, c.width, c.height);
+  R('#cdbb8d', -PZX, PZ0, PZX, PZ1); R('#74ab5c', -28, PZ1 - 23, 28, PZ1 - 3);                                   // الساحة والحديقة
+  R(WALK, -HS_LEN, ZE - HS_FRONT, HS_LEN, ZE + HS_FRONT); R(ROADC, -HS_LEN, ZE - HS_HALF, HS_LEN, ZE + HS_HALF);      // شارع البيوت
+  R(WALK, -FRONT_X, STREET_END, FRONT_X, 0); R(ROADC, -ROAD_HALF, ZE, ROAD_HALF, ZS);                               // الشارع الرئيسي
+  C(ROADC, 0, ZS, PR); C(ROADC, 0, ZE, PR); C('#74ab5c', 0, ZS, IR); C('#74ab5c', 0, ZE, IR);                        // الدوارين
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(1, 0.35 * k); g.setLineDash([2.2 * k, 2.2 * k]); g.beginPath(); g.moveTo(X(0), Z(STREET_END + 2)); g.lineTo(X(0), Z(-2)); g.moveTo(X(-HS_LEN), Z(ZE)); g.lineTo(X(-PR), Z(ZE)); g.moveTo(X(PR), Z(ZE)); g.lineTo(X(HS_LEN), Z(ZE)); g.stroke(); g.setLineDash([]);
+  for (const sd of [-1, 1]) for (let i = 0; i < SLOTS_PER_SIDE; i++) { const z = -10 - i * SLOT; let best = null, bd = 5.1; for (const q of places) { if (q.side !== sd) continue; const d = Math.abs(q.z - z); if (d < bd) { bd = d; best = q; } } if (!best) continue;
+    const n = best.name, col = n === STATION_NAME ? '#c8232c' : n === OFFICE_NAME ? '#ffd84a' : n === JOBS_NAME ? '#0f5c4a' : n === 'لوحة الإعلانات' ? '#123c46' : '#ffffff';
+    R('#8b8578', sd * FRONT_X, z - SLOT / 2 + 0.5, sd * (FRONT_X + 13), z + SLOT / 2 - 0.5); R(col, sd * (FRONT_X + 0.6), z - SLOT / 2 + 1.1, sd * (FRONT_X + 12.4), z + SLOT / 2 - 1.1);
+    if (labels) T(n, sd * (FRONT_X + 15), z, fs, '#1d2730', sd > 0 ? 'left' : 'right'); }
+  homes.forEach((h, i) => { const zc = ZE + h.t * (HS_FRONT + 3.2 + 4.5); R('#8b8578', h.x - 5.25, zc - 4.5, h.x + 5.25, zc + 4.5); R('#f4efe2', h.x - 4.6, zc - 3.9, h.x + 4.6, zc + 3.9); if (labels) T(String(i + 1), h.x, zc + 0.3, fs * 0.95, '#7a4a1c'); });
+  if (labels) { T('ساحة القرية', 0, PZ0 + 12, fs * 1.25, '#5b4a22'); T('الحديقة', 0, PZ1 - 13, fs * 1.1, '#fff'); T('حارة البيوت', -62, ZE, fs * 1.05, '#fff'); T('حارة البيوت', 62, ZE, fs * 1.05, '#fff'); }
+  return c;
+}
+function mapDots(g, X, Z, r) {                                    // العلامات: أنا، اللاعبين، الزبون، وين أوصّل، عجلة الحظ
+  const dot = (x, z, col, rr) => { g.beginPath(); g.arc(X(x), Z(z), rr, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = Math.max(1.5, rr * 0.28); g.strokeStyle = '#1b1b1b'; g.stroke(); };
+  dot(KIOSK[0], KIOSK[1], '#c05cff', r);
+  if (fare && fare.at && !fare.wait && !job) dot(placeX(fare.at), placeZ(fare.at), '#52e08a', r * 1.15);
+  if (job) dot(placeX(job.to), placeZ(job.to), '#ff5a4a', r * 1.25);
+  for (const id in net.others) { const o = net.others[id]; dot(o.x, o.z, '#5ab4ff', r * 0.9); }
+}
 function mapShow(on) {
   mapOpen = on; state.panel = on; mapEl.style.display = on ? 'flex' : 'none'; if (!on) return;
-  mapSt.innerHTML = '<div class="rd"></div>'; mapSt.style.height = MAP_H + 'px';
-  for (const sd of [-1, 1]) for (let i = 0; i < SLOTS_PER_SIDE; i++) { const z = -10 - i * SLOT; let best = null, bd = 5.1; for (const q of places) { if (q.side !== sd) continue; const d = Math.abs(q.z - z); if (d < bd) { bd = d; best = q; } } if (!best) continue;
-    const e = document.createElement('div'), n = best.name; e.className = 'sh ' + (sd < 0 ? 'L' : 'R') + (n === STATION_NAME ? ' fuel' : n === OFFICE_NAME ? ' own' : n === JOBS_NAME ? ' jobs' : n === 'لوحة الإعلانات' ? ' board' : ''); e.textContent = n; e.style.top = (mapY(z) - 12) + 'px'; mapSt.appendChild(e); }
-  mapMk = {}; for (const k of ['ks', 'tx', 'jb', 'me']) { const e = document.createElement('div'); e.className = 'mk ' + k; mapSt.appendChild(e); mapMk[k] = e; }
-  mapTick(); const pn = mapEl.querySelector('.pn'); if (pn.scrollHeight > pn.clientHeight + 4) pn.scrollTop = Math.max(0, mapY(state.z) - pn.clientHeight / 2 + 40);
+  const W = Math.max(240, mapSt.clientWidth || 380), dpr = Math.min(2, window.devicePixelRatio || 1); mapK = W * dpr / (MW.x1 - MW.x0);
+  if (!mapBig || mapBig.k !== mapK) { mapBig = mapPaint(mapK, true); mapBig.k = mapK; }
+  if (!mapCv) { mapCv = document.createElement('canvas'); mapCv.style.cssText = 'display:block;width:100%'; mapSt.innerHTML = ''; mapSt.appendChild(mapCv); } mapCv.width = mapBig.width; mapCv.height = mapBig.height; mapSt.style.height = 'auto';
+  mapTick(); const pn = mapEl.querySelector('.pn'), y = (state.z - MW.z0) * mapK / dpr; if (pn.scrollHeight > pn.clientHeight + 4) pn.scrollTop = Math.max(0, y - pn.clientHeight / 2 + 40);
 }
 function mapTick() {
-  const put = (e, x, z, on) => { e.style.display = on ? 'block' : 'none'; if (on) { e.style.left = 'calc(50% + ' + Math.max(-22, Math.min(22, x * 3)) + 'px)'; e.style.top = mapY(z) + 'px'; } };
-  put(mapMk.me, state.x, state.z, true); put(mapMk.ks, KIOSK[0], KIOSK[1], true);
-  put(mapMk.tx, fare && fare.at ? placeX(fare.at) : 0, fare && fare.at ? placeZ(fare.at) : 0, !!(fare && fare.at && !fare.wait && !job));
-  put(mapMk.jb, job ? placeX(job.to) : 0, job ? placeZ(job.to) : 0, !!job);
+  if (!mapCv || !mapBig) return; const g = mapCv.getContext('2d'), k = mapK, X = x => (x - MW.x0) * k, Z = z => (z - MW.z0) * k, r = Math.max(7, 2.6 * k);
+  g.drawImage(mapBig, 0, 0); mapDots(g, X, Z, r);
+  const mx = X(Math.max(MW.x0 + 2, Math.min(MW.x1 - 2, state.x))), mz = Z(Math.max(MW.z0 + 2, Math.min(MW.z1 - 2, state.z)));
+  g.beginPath(); g.arc(mx, mz, r * 2.1, 0, 7); g.fillStyle = 'rgba(255,216,74,.4)'; g.fill(); g.save(); g.translate(mx, mz); g.rotate(-state.th); g.beginPath(); g.moveTo(0, -r * 1.7); g.lineTo(r * 1.15, r * 1.2); g.lineTo(0, r * 0.55); g.lineTo(-r * 1.15, r * 1.2); g.closePath(); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = Math.max(2, r * 0.3); g.strokeStyle = '#1b1b1b'; g.stroke(); g.restore();
 }
+// خريطة صغيرة تتحرك وتلف معك
+const mmEl = document.getElementById('mini'), MM_K = 3, MM_R = 34; let mmBase = null, mmT = 0;
+function mmTick() {
+  const show = !state.panel && !document.body.classList.contains('inshop') && state.indoor < 0.5; if (mmEl.style.display !== (show ? 'block' : 'none')) mmEl.style.display = show ? 'block' : 'none'; if (!show) return;
+  const now = performance.now(); if (now - mmT < 50) return; mmT = now; if (!mmBase) { if (!places.length) return; mmBase = mapPaint(MM_K, false); }
+  const S = mmEl.width, g = mmEl.getContext('2d'), sc = S / 2 / (MM_R * MM_K), X = x => (x - MW.x0) * MM_K, Z = z => (z - MW.z0) * MM_K, cx = X(state.x), cz = Z(state.z);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.clip(); g.fillStyle = '#dccf9f'; g.fillRect(0, 0, S, S);
+  g.translate(S / 2, S / 2); g.scale(sc, sc); g.rotate(state.th); g.translate(-cx, -cz); g.drawImage(mmBase, 0, 0);
+  // علامة بعيدة؟ نحطها على طرف الدائرة عشان تعرف الاتجاه
+  const lim = (MM_R - 4) * MM_K, edge = (x, z) => { let dx = X(x) - cx, dz = Z(z) - cz; const d = Math.hypot(dx, dz); if (d > lim) { dx *= lim / d; dz *= lim / d; } return [(cx + dx - 0) / MM_K + MW.x0, (cz + dz) / MM_K + MW.z0]; };
+  const X2 = x => X(x), Z2 = z => Z(z), dots = { fare: fare && fare.at && !fare.wait && !job ? edge(placeX(fare.at), placeZ(fare.at)) : null, job: job ? edge(placeX(job.to), placeZ(job.to)) : null };
+  const dot = (p, col, rr) => { g.beginPath(); g.arc(X2(p[0]), Z2(p[1]), rr, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = rr * 0.3; g.strokeStyle = '#1b1b1b'; g.stroke(); };
+  for (const id in net.others) { const o = net.others[id]; if (Math.hypot(o.x - state.x, o.z - state.z) < MM_R - 3) dot([o.x, o.z], '#5ab4ff', 6.5); }
+  if (dots.fare) dot(dots.fare, '#52e08a', 8.5); if (dots.job) dot(dots.job, '#ff5a4a', 9.5);
+  g.restore(); g.save(); g.translate(S / 2, S / 2); const a = S * 0.075; g.beginPath(); g.moveTo(0, -a * 1.6); g.lineTo(a * 1.1, a * 1.15); g.lineTo(0, a * 0.5); g.lineTo(-a * 1.1, a * 1.15); g.closePath(); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = S * 0.016; g.strokeStyle = '#1b1b1b'; g.stroke(); g.restore();
+  g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.lineWidth = 5; g.strokeStyle = '#ffd84a'; g.stroke();
+}
+mmEl.addEventListener('click', () => mapShow(true));
 document.getElementById('mapBtn').addEventListener('click', () => mapShow(true)); mapEl.querySelector('.x').addEventListener('click', () => mapShow(false)); mapEl.addEventListener('click', e => { if (e.target === mapEl) mapShow(false); });
 function updateHud() {
-  if (mapOpen) mapTick();
+  if (mapOpen) mapTick(); mmTick();
   let name;
   const room = (state.car || state.ride) ? null : roomAt(state.x, state.z);
   if (state.car) name = 'تسوق السيارة'; else if (state.ride) name = 'راكب مع ' + ((net.others[state.ride.drv] || {}).name || 'لاعب');
