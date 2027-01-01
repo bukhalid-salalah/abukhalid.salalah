@@ -115,6 +115,15 @@
   #fuel { top: auto; bottom: 222px; left: 16px; }
   #job { top: 38px; right: 8px; max-width: 72vw; } body:not(.jobopen) #job { display: none !important; }
   #toast { top: 44px; }
+  #me { position: fixed; inset: 0; z-index: 15; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+  #me .pn { width: min(94vw, 420px); max-height: 94vh; overflow: auto; background: #123c46; border-radius: 18px; padding: 14px 12px; box-sizing: border-box; text-align: center; color: #fff; font: 600 13px Cairo, sans-serif; }
+  #me h3 { margin: 0 0 10px; color: #ffd84a; font: 900 18px Cairo, sans-serif; } #me p { margin: 8px 0 0; opacity: .75; font-size: 11px; }
+  #me input { width: 100%; box-sizing: border-box; border: 0; border-radius: 12px; padding: 9px 12px; font: 700 16px Cairo, sans-serif; text-align: center; }
+  #me .looks { display: flex; gap: 6px; justify-content: center; margin: 10px 0; } #me .looks button { flex: 1; min-width: 0; border: 3px solid transparent; border-radius: 12px; background: #1c5562; color: #fff; font: 700 10px Cairo, sans-serif; padding: 4px 2px; }
+  #me .looks button.on { border-color: #ffd84a; background: #26707f; } #me .looks canvas { width: 100%; height: auto; display: block; }
+  #me .go { width: 100%; border: 0; border-radius: 12px; background: #ffd84a; color: #1b1b1b; font: 900 16px Cairo, sans-serif; padding: 9px; }
+  #me .setup { margin: 0 0 10px; font-size: 12px; } #me textarea { width: 100%; box-sizing: border-box; margin-top: 6px; direction: ltr; font: 12px monospace; border-radius: 8px; }
+  #meBtn { display: inline-block; margin: 8px 0 0 8px; cursor: pointer; font: 700 12px Cairo, sans-serif; color: #1b1b1b; background: #ffd84a; padding: 4px 12px; border-radius: 10px; } #netInfo { margin-top: 8px; color: #9fe6b8; font: 700 12px Cairo, sans-serif; text-align: center; }
 </style>
 </head>
 <body>
@@ -156,6 +165,7 @@
   </div>
 </div>
 
+<div id="me"><div class="pn"><h3>اختر اسمك وشخصيتك</h3><input maxlength="14" placeholder="اكتب اسمك" autocomplete="off"><div class="looks"></div><div class="setup" style="display:none">انسخ هذا الكود وأرسله في المحادثة عشان تنقفل شخصية أبو خالد لك:<textarea readonly rows="3"></textarea></div><button class="go">ادخل القرية</button><p>اللاعبين الثانيين يشوفون اسمك وشخصيتك.</p></div></div>
 <div id="loading"><img src="akwave.webp" alt=""><span>قرية أبو خالد…</span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -587,7 +597,7 @@ const CARS = [   // نفس ترتيب الصفوف في cars.webp
 const FW = [[1.004,1.0],[1.037,1.0],[1.021,1.004],[1.051,1.0],[1.061,1.0],[1.026,1.0],[1.018,1.0],[1.068,1.0]];   // عرض صورة القدّام/الورا مع المرايات
 const WHEELS = [[[0.1444,0.1597,0.0552],[0.7427,0.1508,0.0521]],[[0.1687,0.1903,0.0562],[0.7655,0.1903,0.0562]],[[0.1767,0.2247,0.0538],[0.7933,0.2247,0.0538]],[[0.1674,0.2036,0.0557],[0.769,0.207,0.0567]],[[0.1672,0.2064,0.0499],[0.7953,0.2064,0.0499]],[[0.1603,0.1677,0.0562],[0.7555,0.1639,0.0548]],[[0.1601,0.1553,0.0565],[0.7797,0.1587,0.0578]],[[0.1767,0.2441,0.0557],[0.7836,0.2441,0.0557]]];   // [x, y, r] من عرض صورة الجنب
 CARS.forEach((c, i) => { c.wh = WHEELS[i]; c.atlas = i < 4 ? 'cars' : 'cars2'; c.fr = SPR[c.atlas][i % 4]; c.ppm = c.fr[2][2] / c.L; });
-const ATLAS = { cars: [2048, 2048], cars2: [2048, 2048], akback: [2048, 1024], people: [1024, 1024] };
+const ATLAS = { cars: [2048, 2048], cars2: [2048, 2048], akback: [2048, 1024], people: [1024, 1024], akwave: [500, 900] };
 const sprMats = {};
 function sprMaterial(key) {
   if (sprMats[key]) return sprMats[key];
@@ -1381,7 +1391,8 @@ function updateFoot(dt, fwd, turn) {
   state.y += (raised - state.y) * Math.min(1, dt * 14);
   const u = player.userData, mv = Math.abs(state.speed) / 5.2;
   u.phase += dt * 9 * mv;
-  setFrame(u.s, SPR.ak[0][mv > 0.08 ? [1, 2, 3, 2][Math.floor(u.phase) % 4] : 0], AK_PPM, false);
+  if (u.s.userData.key === 'people') { setFrame(u.s, SPR.npc[1][net.me.look - 1], NPC_PPM[1], false); u.s.position.y = mv > 0.08 ? Math.abs(Math.sin(u.phase * 1.6)) * 0.05 : 0; }
+  else setFrame(u.s, SPR.ak[0][mv > 0.08 ? [1, 2, 3, 2][Math.floor(u.phase) % 4] : 0], AK_PPM, false);
   player.position.set(state.x, state.y, state.z);
 }
 const TANK_M = 4500, FULL_PRICE = 8, CAN_PRICE = 3;      // التانكي يمشي 4500 متر · سعر التفويلة · سعر الجالون
@@ -1619,6 +1630,108 @@ function jobsMenu(ops) {
   add('توصيل طلبات', 'بالمسافة', () => startDelivery(JOBS_NAME));
   vacancies.forEach(q => add('موظف في ' + q.p.name, '+' + q.pay + ' ريال', () => { if (hungryBlock()) return; if (job) { toast('عندك شغل ما خلص، خلصه أول', true); return; } job = { kind: 'shift', to: q.p, pay: q.pay, end: performance.now() + 150000 }; setBeacon(q.p, 0x6fb7ff); vacancies = vacancies.filter(x => x !== q); toast('انقبلت! روح ' + q.p.name + ' وداوم'); menuShow(JOBS_NAME); }));
 }
+// ---------- أونلاين: اللاعبين يشوفون بعض (اسم + شخصية) ----------
+const NET_ON = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === 'localhost';
+const LOOKS = ['أبو خالد', 'شاب بمصر', 'شايب', 'شاب بكمة', 'عامل'];
+const BADW = ['كلب', 'حمار', 'زق', 'خرا', 'لعن', 'شرموط', 'قحب', 'عاهر', 'منيوك', 'نيك', 'كس', 'طيز', 'fuck', 'shit', 'bitch', 'sex', 'porn', 'dick'];
+const cleanName = (s) => { s = String(s || '').replace(/[\u0000-\u001f<>&"'`\\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); const l = s.toLowerCase(); return (!s || BADW.some(w => l.indexOf(w) >= 0)) ? 'لاعب' : s; };
+const net = { id: Math.random().toString(36).slice(2, 10), me: null, ws: null, up: false, buf: new Uint8Array(0), others: {}, sendT: 0, last: '', lastT: 0, bi: 0, retry: 0, pingT: 0 };
+try { const q = JSON.parse(localStorage.getItem('akMe') || 'null'); if (q && typeof q.look === 'number') net.me = { name: cleanName(q.name), look: Math.max(0, Math.min(4, q.look | 0)) }; if (net.me && net.me.look === 0 && !(localStorage.getItem('akOwner'))) net.me.look = 3; } catch (e) {}
+const NET_TOPIC = 'akvillage/v1/p/';
+const NET_URLS = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('mq')) ? [new URLSearchParams(location.search).get('mq')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const _te = new TextEncoder(), _td = new TextDecoder();
+function mqStr(s) { const b = _te.encode(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
+function mqPack(type, parts) { let n = 0; for (const p of parts) n += p.length; const len = []; let x = n; do { let d = x % 128; x = Math.floor(x / 128); if (x > 0) d |= 128; len.push(d); } while (x > 0);
+  const o = new Uint8Array(1 + len.length + n); o[0] = type; o.set(len, 1); let k = 1 + len.length; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
+function netSend(pk) { try { if (net.ws && net.ws.readyState === 1) net.ws.send(pk); } catch (e) {} }
+function netPub(obj) { netSend(mqPack(0x30, [mqStr(NET_TOPIC + net.id), _te.encode(JSON.stringify(obj))])); }
+function netConnect() {
+  if (!NET_ON || !net.me || net.ws) return;
+  let ws; try { ws = new WebSocket(NET_URLS[net.bi % NET_URLS.length], 'mqtt'); } catch (e) { net.bi++; net.retry = setTimeout(netConnect, 5000); return; }
+  net.ws = ws; ws.binaryType = 'arraybuffer'; net.buf = new Uint8Array(0);
+  ws.onopen = () => { const will = _te.encode('{"bye":1}'), wl = new Uint8Array([will.length >> 8, will.length & 255]);
+    ws.send(mqPack(0x10, [mqStr('MQTT'), new Uint8Array([4, 0x06, 0, 30]), mqStr('akv' + net.id), mqStr(NET_TOPIC + net.id), wl, will])); };
+  ws.onmessage = (ev) => { const d = new Uint8Array(ev.data), b = new Uint8Array(net.buf.length + d.length); b.set(net.buf); b.set(d, net.buf.length); net.buf = b; netParse(); };
+  ws.onclose = ws.onerror = () => { if (net.ws !== ws) return; const was = net.up; net.ws = null; net.up = false; if (!was) net.bi++; clearTimeout(net.retry); net.retry = setTimeout(netConnect, 4000); netCount(); };
+}
+function netParse() {
+  for (;;) { const b = net.buf; if (b.length < 2) return; let mul = 1, len = 0, i = 1, d; do { if (i >= b.length) return; if (i > 4) { net.buf = new Uint8Array(0); return; } d = b[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+    if (b.length < i + len) return; const body = b.subarray(i, i + len), type = b[0] >> 4; net.buf = b.slice(i + len);
+    if (type === 2) { if (body[1] === 0) { net.up = true; netSend(mqPack(0x82, [new Uint8Array([0, 1]), mqStr(NET_TOPIC + '+'), new Uint8Array([0])])); net.last = ''; netCount(); } else { try { net.ws.close(); } catch (e) {} } }
+    else if (type === 3 && body.length > 2) { const tl = (body[0] << 8) | body[1]; if (tl + 2 > body.length || len > 400) continue; const topic = _td.decode(body.subarray(2, 2 + tl)); let p = 2 + tl; if ((b[0] & 6) !== 0) p += 2;
+      if (topic.indexOf(NET_TOPIC) !== 0) continue; const id = topic.slice(NET_TOPIC.length); if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id)) continue; let m; try { m = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } netGot(id, m); } }
+}
+const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : null;
+function netGot(id, m) {
+  if (m && m.bye) { netDrop(id); return; } if (!Array.isArray(m)) return;
+  const x = num(m[0], -400, 400), z = num(m[1], -600, 200), th = num(m[2], -100, 100), y = num(m[3], 0, 3), car = num(m[4], -1, 20), look = num(m[5], 0, 4); if (x === null || z === null || th === null || y === null || car === null || look === null) return;
+  let o = net.others[id]; if (!o) { if (Object.keys(net.others).length >= 24) return; o = net.others[id] = netMake(); o.x = x; o.z = z; o.th = th; o.y = y; netCount(); }
+  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); netDress(o, cleanName(m[6]), look | 0, car | 0);
+}
+function netLabel(name) {
+  const t = canvasTex(256, 64, (g) => { g.clearRect(0, 0, 256, 64); g.font = '800 30px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(244, g.measureText(name).width + 28);
+    g.fillStyle = 'rgba(15,30,40,.78)'; const x0 = 128 - w / 2; g.beginPath(); g.moveTo(x0 + 16, 8); g.arcTo(x0 + w, 8, x0 + w, 56, 16); g.arcTo(x0 + w, 56, x0, 56, 16); g.arcTo(x0, 56, x0, 8, 16); g.arcTo(x0, 8, x0 + w, 8, 16); g.fill(); g.fillStyle = '#ffd84a'; g.fillText(name, 128, 34, 236); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(1.9, 0.475, 1); s.renderOrder = 5; return s;
+}
+function netMake() { const g = new THREE.Group(); scene.add(g); return { g, name: null, look: -1, car: -2, man: null, s: null, veh: null, lab: null, phase: 0 }; }
+function netDress(o, name, look, car) {
+  if (o.name !== name) { if (o.lab) { o.g.remove(o.lab); o.lab.material.map.dispose(); o.lab.material.dispose(); } o.lab = netLabel(name); o.g.add(o.lab); o.name = name; }
+  if (o.look !== look) { if (o.man) o.g.remove(o.man); const man = new THREE.Group(), bl = blob(0.95, 0.6); bl.position.y = 0.025; man.add(bl); o.s = null; o.man = man; o.look = look; o.key = ''; o.g.add(man); }
+  if (o.car !== car) { if (o.veh) { o.g.remove(o.veh.g); o.veh = null; } o.car = car;
+    if (car >= 0 && CARS[car] && CARMODEL[car]) { const c = CARS[car], vg = new THREE.Group(), body = new THREE.Group(), b = blob(c.W + 0.9, c.L + 0.7); b.position.y = 0.035; vg.add(b); vg.add(body); const v = { g: vg, body, b, type: car, wh: [] }; try { dressVehicle(v); o.veh = v; o.g.add(vg); } catch (e) { o.veh = null; } } }
+  o.man.visible = !o.veh; o.lab.position.y = o.veh ? 2.55 : 2.25;
+}
+function netDrop(id) { const o = net.others[id]; if (!o) return; scene.remove(o.g); if (o.lab) { o.lab.material.map.dispose(); o.lab.material.dispose(); } delete net.others[id]; netCount(); }
+function netCount() { const el = document.getElementById('netInfo'); if (el) el.textContent = !NET_ON ? '' : net.up ? 'أونلاين · معك ' + Object.keys(net.others).length + ' لاعب' : (net.me ? 'جاري الاتصال…' : ''); }
+function netFace(o, dx, dz, moving, dt) {                      // يختار صورة قدّام أو ورا حسب اتجاه اللاعب والكاميرا
+  const front = Math.sin(o.th) * dx + Math.cos(o.th) * dz < 0 ? 1 : 0;      // th مثل اللاعب: يمشي باتجاه (-sin, -cos)
+  let key, fr, ppm; if (o.look === 0) { if (front) { key = 'akwave'; fr = AKW; ppm = AKW[3] / 1.72; } else { key = 'akback'; o.phase += dt * 9 * (moving ? 1 : 0); fr = SPR.ak[0][moving ? [1, 2, 3, 2][Math.floor(o.phase) % 4] : 0]; ppm = AK_PPM; } }
+  else { key = 'people'; fr = SPR.npc[front ? 0 : 1][o.look - 1]; ppm = NPC_PPM[front ? 0 : 1]; }
+  if (o.key !== key) { if (o.s) o.man.remove(o.s); o.s = makeSprite(key); o.man.add(o.s); o.key = key; }
+  setFrame(o.s, fr, ppm, false); o.s.rotation.y = Math.atan2(dx, dz);
+}
+const AKW = [0, 0, 500, 900];
+// شخصية أبو خالد لصاحب اللعبة بس: الرمز ما ينكتب هنا، بس بصمته
+const OWNER_HASH = '';
+async function ownerHash(code) { const k = await crypto.subtle.importKey('raw', _te.encode(code), 'PBKDF2', false, ['deriveBits']); const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: _te.encode('akvillage-owner-v1'), iterations: 300000, hash: 'SHA-256' }, k, 256); return Array.from(new Uint8Array(bits)).map(x => x.toString(16).padStart(2, '0')).join(''); }
+const isOwner = () => { try { return !!OWNER_HASH && localStorage.getItem('akOwner') === OWNER_HASH; } catch (e) { return false; } };
+async function ownerAsk(box) {
+  const code = (prompt('شخصية أبو خالد لصاحب اللعبة بس.\nاكتب الرمز السري (6 حروف أو أكثر):') || '').trim(); if (code.length < 6) return false; let h = ''; try { h = await ownerHash(code); } catch (e) { return false; }
+  if (!OWNER_HASH) { const o = box.querySelector('.setup'); o.style.display = 'block'; o.querySelector('textarea').value = 'AK-' + h; return false; }
+  if (h !== OWNER_HASH) { alert('الرمز غلط'); return false; } try { localStorage.setItem('akOwner', h); } catch (e) {} return true;
+}
+function netTick(dt) {
+  if (!NET_ON || !net.me) return; const now = performance.now();
+  if (net.up) {
+    const v = state.car, m = [+(v ? v.x : state.x).toFixed(2), +(v ? v.z : state.z).toFixed(2), +(v ? v.th : state.th).toFixed(2), +state.y.toFixed(2), v ? v.type : -1, net.me.look, net.me.name], s = JSON.stringify(m);
+    if (now - net.sendT > 160 && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; if (s !== net.last) net.lastT = now; else net.lastT = now; net.last = s; netPub(m); }
+    if (now - net.pingT > 20000) { net.pingT = now; netSend(new Uint8Array([0xC0, 0])); }
+  }
+  for (const id in net.others) { const o = net.others[id]; if (now - o.t > 9000) { netDrop(id); continue; }
+    const k = Math.min(1, dt * 9), px = o.x, pz = o.z; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.y += (o.ty - o.y) * k; let d = o.tth - o.th; d = Math.atan2(Math.sin(d), Math.cos(d)); o.th += d * k;
+    if (Math.abs(o.tx - o.x) > 25 || Math.abs(o.tz - o.z) > 25) { o.x = o.tx; o.z = o.tz; }
+    o.g.position.set(o.x, o.veh ? 0 : o.y, o.z);
+    if (o.veh) { o.veh.body.rotation.y = o.th; o.veh.b.rotation.y = o.th; } else netFace(o, camPos.x - o.x, camPos.z - o.z, Math.hypot(o.x - px, o.z - pz) > dt * 0.4, dt); }
+}
+function netApplyLook() {                                       // شكلي أنا في اللعبة
+  const u = player.userData, look = net.me ? net.me.look : 0, key = look === 0 ? 'akback' : 'people'; if (u.s.userData.key === key) { u.s.userData.f = -1; return; }
+  player.remove(u.s); u.s = makeSprite(key); player.add(u.s);
+}
+function netPanel() {
+  if (!NET_ON) return; const box = document.getElementById('me'); box.style.display = 'flex'; const inp = box.querySelector('input'), row = box.querySelector('.looks'); let pick = net.me ? net.me.look : (isOwner() ? 0 : 3); if (pick === 0 && !isOwner()) pick = 3; inp.value = net.me ? net.me.name : '';
+  row.innerHTML = ''; LOOKS.forEach((nm, i) => { const bt = document.createElement('button'), c = document.createElement('canvas'), sp = document.createElement('span'); c.width = 90; c.height = 150; const g = c.getContext('2d');
+    const im = i === 0 ? IMG.akwave : IMG.people, r = i === 0 ? AKW : SPR.npc[0][i - 1]; if (im) { const sc = Math.min(90 / r[2], 150 / r[3]); g.drawImage(im, r[0], r[1], r[2], r[3], (90 - r[2] * sc) / 2, 150 - r[3] * sc, r[2] * sc, r[3] * sc); }
+    sp.textContent = nm + (i === 0 && !isOwner() ? ' (مقفول)' : ''); bt.appendChild(c); bt.appendChild(sp); if (i === pick) bt.className = 'on'; bt.onclick = async () => { if (i === 0 && !isOwner()) { if (!(await ownerAsk(box))) return; sp.textContent = nm; } pick = i; row.querySelectorAll('button').forEach((q, j) => q.className = j === i ? 'on' : ''); }; row.appendChild(bt); });
+  box.querySelector('.go').onclick = () => { net.me = { name: cleanName(inp.value), look: pick }; try { localStorage.setItem('akMe', JSON.stringify(net.me)); } catch (e) {} box.style.display = 'none'; netApplyLook(); net.last = ''; netConnect(); netCount(); };
+}
+function netStart() {
+  if (!NET_ON) return; const pn = document.querySelector('#map .pn'), bt = document.createElement('div'), info = document.createElement('div');
+  bt.id = 'meBtn'; bt.textContent = 'اسمي وشكلي'; info.id = 'netInfo'; pn.appendChild(info); pn.appendChild(bt); bt.addEventListener('click', () => { document.getElementById('map').style.display = 'none'; netPanel(); });
+  addEventListener('pagehide', () => { if (net.up) netPub({ bye: 1 }); });
+  if (net.me && net.me.look === 0 && !isOwner()) net.me.look = 3;
+  if (net.me) { netApplyLook(); netConnect(); } else netPanel(); netCount();
+}
+
 // ---------- صوت كل غرض: أبو خالد يطلبه والكاشير يقول سعره ----------
 const VO_I = ["كرك","قهوة عمانية","شاي حليب","خبز رخال","خبز","حليب","رز","ماي","تفصيل دشداشة","تقصير","تعديل","رز ولحم","مندي","سمك مشوي","سلطة","تغيير زيت","فحص السيارة","تبديل كفرات","لبان حوجري","بخور","عطر","مبخرة","جوال جديد","شاحن","كفر جوال","سماعة","موعد معاينة أرض","تقييم بيت","عقد إيجار","عصير","بسكوت","مشاكيك لحم","مشاكيك دجاج","حلاقة شعر","تضبيط لحية","حلاقة كاملة","تفاح","مانجو","برتقال","نارجيل","مسكّن","فيتامين","شراب كحة","خبز تنور","فطاير","كيك","كتاب","دفتر","قلم","عسل سدر","عسل سمر","شمع عسل","دشداشة","كمة","مصر","عصير مانجو","ليمون نعناع","كوكتيل","حلوى سوداء","حلوى زعفران","قهوة","اسمنت","طابوق","صبغ","مشاوي مشكلة","كباب","تكة","سيارة لعبة","كورة","دراجة","كنعد","هامور","ربيان","صفيلح","تظليل","تلميع","فرش سيارة","طماطم","بصل","خيار","موز","غسيل","كوي","غسيل وكوي","لمبة","سلك","مروحة","صورة جواز","صورة عائلية","برواز","كنب","سجاد","ستاير","شاورما دجاج","شاورما لحم","بطاطس","نظارة شمسية","نظارة طبية","عدسات","نعال","جوتي","شنطة","بوكيه ورد","هدية","بطاقة","فانيلا","شوكولاتة","أقلام","شنطة مدرسة"];
 const VO_P = {"o_kumar":["كرك|1","قهوة عمانية|1","شاي حليب|1","خبز رخال|2","خبز|1","حليب|2","رز|6","ماي|1","عصير|1","بسكوت|1","قهوة|1","كيك|2"],"o_amer":["تفصيل دشداشة|15","تقصير|3","تعديل|4","رز ولحم|6","مندي|7","سمك مشوي|8","سلطة|2","مشاكيك لحم|4","مشاكيك دجاج|3","خبز|1","خبز تنور|1","فطاير|2","كيك|4","عصير مانجو|2","ليمون نعناع|1","كوكتيل|2","مشاوي مشكلة|9","كباب|5","تكة|6","غسيل|2","كوي|1","غسيل وكوي|3","صورة جواز|3","صورة عائلية|15","برواز|8","شاورما دجاج|1","شاورما لحم|2","بطاطس|1","فانيلا|1","شوكولاتة|1","مانجو|1"],"o_musallam":["تغيير زيت|12","فحص السيارة|8","تبديل كفرات|60","لبان حوجري|10","بخور|6","عطر|18","مبخرة|5","جوال جديد|150","شاحن|5","كفر جوال|3","سماعة|9","موعد معاينة أرض|5","تقييم بيت|15","عقد إيجار|30","تفاح|2","مانجو|3","برتقال|2","نارجيل|1","مسكّن|2","فيتامين|6","شراب كحة|3","كتاب|5","دفتر|1","قلم|1","عسل سدر|40","عسل سمر|30","شمع عسل|12","دشداشة|18","كمة|12","مصر|25","حلوى سوداء|6","حلوى زعفران|8","قهوة|1","اسمنت|3","طابوق|20","صبغ|14","سيارة لعبة|5","كورة|3","دراجة|35","كنعد|12","هامور|10","ربيان|9","صفيلح|45","تظليل|25","تلميع|15","فرش سيارة|10","طماطم|1","بصل|1","خيار|1","موز|2","لمبة|2","سلك|4","مروحة|22","كنب|180","سجاد|45","ستاير|30","نظارة شمسية|20","نظارة طبية|35","عدسات|12","نعال|8","جوتي|15","شنطة|12","بوكيه ورد|10","هدية|8","بطاقة|1","أقلام|2","شنطة مدرسة|9"],"o_faisal":["حلاقة شعر|3","تضبيط لحية|2","حلاقة كاملة|5"]};
@@ -1734,7 +1847,7 @@ function frame(t) {
       resize();
     }
   }
-  update(Math.min(0.05, raw)); renderer.render(scene, camera); requestAnimationFrame(frame);
+  update(Math.min(0.05, raw)); netTick(Math.min(0.05, raw)); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 
 function start(saved) {
@@ -1745,8 +1858,8 @@ function start(saved) {
   document.getElementById('loading').style.display = 'none';
   [0, 4, 5, 6, 1, 3, 2, 7].reduce((pr, t) => pr.then(() => loadModel(t)), Promise.resolve());
   window.claude?.hot?.snapshot?.(() => state.car ? {} : ({ x: state.x, z: state.z, th: state.th }));
-  window.__game = { state, vehicles, doAction, renderer, game, jobs: () => ({ job, fare, startDelivery, places }) };
-  requestAnimationFrame(frame);
+  window.__game = { state, vehicles, doAction, renderer, game, net, jobs: () => ({ job, fare, startDelivery, places }) };
+  netStart(); requestAnimationFrame(frame);
 }
 
 // ننتظر الخط العربي قبل رسم اللوحات
@@ -1754,7 +1867,7 @@ const loadImg = (k, src) => new Promise(r => { const im = new Image(); im.onload
 const late = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 const fontsReady = Promise.all([
   late(Promise.all([document.fonts.load('900 60px Cairo', 'مكتب'), document.fonts.load('800 60px Cairo', 'مكتب')]), 4000),
-  late(Promise.all([loadImg('cars', 'cars.webp'), loadImg('cars2', 'cars2.webp'), loadImg('carskin', 'carskin.webp'), loadImg('akback', 'akback.webp'), loadImg('people', 'people.webp'), loadImg('shelf1', 'shelf1.jpg'), loadImg('shelf2', 'shelf2.jpg'), loadImg('asphalt', 'asphalt.jpg'), loadImg('paver', 'paver.jpg'), loadImg('fac1', 'fac1.jpg'), loadImg('fac2', 'fac2.jpg'), loadImg('palm', 'palm.webp'), loadImg('sky', 'sky.webp'), ...SW_KEYS.map(k => loadImg('sw_' + k, 'sw_' + k + '.jpg')),
+  late(Promise.all([loadImg('cars', 'cars.webp'), loadImg('cars2', 'cars2.webp'), loadImg('carskin', 'carskin.webp'), loadImg('akback', 'akback.webp'), loadImg('akwave', 'akwave.webp'), loadImg('people', 'people.webp'), loadImg('shelf1', 'shelf1.jpg'), loadImg('shelf2', 'shelf2.jpg'), loadImg('asphalt', 'asphalt.jpg'), loadImg('paver', 'paver.jpg'), loadImg('fac1', 'fac1.jpg'), loadImg('fac2', 'fac2.jpg'), loadImg('palm', 'palm.webp'), loadImg('sky', 'sky.webp'), ...SW_KEYS.map(k => loadImg('sw_' + k, 'sw_' + k + '.jpg')),
     loadImg('face', 'akface.webp').then(() => { AK_IMG = IMG.face || null; })]), 25000)
 ]).catch(() => {});
 fontsReady.then(() => {
