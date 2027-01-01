@@ -1526,7 +1526,7 @@ function updateCar(dt, fwd, turn) {
   state.x = v.x; state.z = v.z; state.th = v.th;
 }
 function updateVehicles(dt) {
-  const px = state.x, pz = state.z;
+  const px = state.x, pz = state.z; let ti = 0;
   for (const v of vehicles) {
     if (v.kind === 'traffic') {
       let stop = false;
@@ -1536,10 +1536,12 @@ function updateVehicles(dt) {
         for (const id in net.others) { const q = net.others[id]; if (!q.role && (q.x - _o.x) ** 2 + (q.z - _o.z) ** 2 < 3.3) stop = true; }
         for (const o of vehicles) { if (o === v || Math.abs(o.x - _o.x) > 6 || Math.abs(o.z - _o.z) > 6) continue; const d = carCircles(o, o.x, o.z, o.th); if ((d[0] - _o.x) ** 2 + (d[1] - _o.z) ** 2 < 5.2 || (d[2] - _o.x) ** 2 + (d[3] - _o.z) ** 2 < 5.2) stop = true; }
       }
-      if (v.sT != null && performance.now() - v.sTt < 2500) v.speed = v.sSp;          // أتبع اللي يحرك سيارات الشارع: نفس السرعة عند الكل
-      else v.speed += ((stop ? 0 : v.cruise) - v.speed) * Math.min(1, dt * (stop ? 6 : 1.2));
-      if (v.speed > 0.05) { pathAt(v.s + v.speed * dt, _o); const o = carBlock(v, _o.x, _o.z, _o.th); if (o && (o.x - v.x) * -Math.sin(v.th) + (o.z - v.z) * -Math.cos(v.th) > 0) v.speed = 0; }   // قدامها سيارة: توقف وما تدخل فيها
-      v.s += v.speed * dt; pathAt(v.s, _o);
+      const f = NET_ON ? netTrafAt(ti++) : null;
+      if (f && isFinite(f.s)) { let d = f.s - v.s; d = ((d % pathLen) + pathLen * 1.5) % pathLen - pathLen / 2; v.s += Math.abs(d) > 25 ? d : d * Math.min(1, dt * 10); v.speed = f.sp; }          // أتبع اللي يحرك سيارات الشارع: نفس المكان عند الكل
+      else { v.speed += ((stop ? 0 : v.cruise) - v.speed) * Math.min(1, dt * (stop ? 6 : 1.2));
+        if (v.speed > 0.05) { pathAt(v.s + v.speed * dt, _o); const o = carBlock(v, _o.x, _o.z, _o.th); if (o && (o.x - v.x) * -Math.sin(v.th) + (o.z - v.z) * -Math.cos(v.th) > 0) v.speed = 0; }   // قدامها سيارة: توقف وما تدخل فيها
+        v.s += v.speed * dt; }
+      pathAt(v.s, _o);
       v.x = _o.x; v.z = _o.z; v.steer = Math.atan2(Math.sin(_o.th - v.th), Math.cos(_o.th - v.th)) * 2; v.th = angLerp(v.th, _o.th, Math.min(1, dt * 5));
     }
   }
@@ -1842,7 +1844,7 @@ function netGot(id, m) {
   if (m && m.bye) { netDrop(id); return; } if (!Array.isArray(m)) return;
   const x = num(m[0], -400, 400), z = num(m[1], -600, 200), th = num(m[2], -100, 100), y = num(m[3], 0, 3), car = num(m[4], -1, 200), look = num(m[5], 0, 4), role = num(m[7], 0, 2) || 0; if (x === null || z === null || th === null || y === null || car === null || look === null) return;
   let o = net.others[id]; if (!o) { if (Object.keys(net.others).length >= 24) return; o = net.others[id] = netMake(); o.x = x; o.z = z; o.th = th; o.y = y; netCount(); }
-  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); o.st = num(m[8], 0, 1e12); netDress(o, fixName(m[6], look | 0), look | 0); netRole(id, o, role | 0, car | 0);
+  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); o.st = num(m[8], 0, 1e12); o.tt = num(m[9], 0, 1e12); netDress(o, fixName(m[6], look | 0), look | 0); netRole(id, o, role | 0, car | 0);
 }
 function netLabel(name) {
   const t = canvasTex(256, 64, (g) => { g.clearRect(0, 0, 256, 64); g.font = '800 30px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(244, g.measureText(name).width + 28);
@@ -1861,7 +1863,7 @@ function netRole(id, o, role, car) {
   const old = o.role === 1 ? vehicles[o.car] : null; if (old && (role !== 1 || car !== o.car) && old.drv === id) netFree(old);
   o.role = role; o.car = car;
   if (role === 1 && netCarOk(car)) { const v = vehicles[car]; if (v.kind !== 'remote') { v.kind = 'remote'; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; } v.drv = id; const nw = performance.now(), st = o.st == null ? nw : o.st; if (!v.buf || v.bufD !== id) { v.buf = []; v.bufD = id; v.off = nw - st; v.jit = 0; v.dl = null; }
-    v.off = Math.min(v.off + 0.4, nw - st); v.jit = Math.max(nw - st - v.off, (v.jit || 0) * 0.985); const lb = v.buf[v.buf.length - 1]; if (!lb || st > lb.t) { let a = o.tth; if (lb) a = lb.th + Math.atan2(Math.sin(a - lb.th), Math.cos(a - lb.th)); v.buf.push({ t: st, x: o.tx, z: o.tz, th: a }); if (v.buf.length > 30) v.buf.shift(); }
+    v.off = Math.min(v.off + 0.4, nw - st); v.jit = Math.max(nw - st - v.off, (v.jit || 0) * 0.993); const lb = v.buf[v.buf.length - 1]; if (!lb || st > lb.t) { let a = o.tth; if (lb) a = lb.th + Math.atan2(Math.sin(a - lb.th), Math.cos(a - lb.th)); v.buf.push({ t: st, x: o.tx, z: o.tz, th: a, tt: o.tt || 0 }); if (v.buf.length > 30) v.buf.shift(); }
     v.nt = nw; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; }
   o.man.visible = role === 0; o.lab.position.y = role === 2 ? 2.62 : role === 1 ? 2.2 : 2.25;
 }
@@ -1871,11 +1873,19 @@ function netCarGot(i, q) {                                     // آخر مكا�
   v.x = x; v.z = z; v.th = th; v.speed = 0;
 }
 function netCarPub(v) { const i = vehicles.indexOf(v); if (i >= 0 && net.up) netPubTo(NET_CAR + i, [+v.x.toFixed(2), +v.z.toFixed(2), +v.th.toFixed(3), Math.round(Date.now() / 1000)], true); }
-const netHost = () => { let h = net.id; for (const id in net.others) if (id < h) h = id; return h; };
+const netHost = () => { let h = state.ride ? '~' : net.id; for (const id in net.others) if (net.others[id].role !== 2 && id < h) h = id; return h; };      // الراكب ما يحرك سيارات الشارع
 function netTrafGot(id, q) {                                   // سيارات الشارع: واحد بس يحركها والباقي يتبعونه
   if (id === net.id || !net.others[id] || id !== netHost() || !Array.isArray(q)) return; let k = 1; const now = performance.now(), st = num(q[0], 0, 1e12); if (st === null) return;
-  if (net.trfH !== id) { net.trfH = id; net.trfOff = now - st; } net.trfOff = Math.min(net.trfOff + 0.4, now - st);          // فرق الساعة بيني وبين اللي يحرك سيارات الشارع
-  for (const v of vehicles) { if (v.kind !== 'traffic') continue; const sv = num(q[k++], -1e6, 1e6), sp = num(q[k++], -50, 50); if (sv === null || sp === null) return; v.sT = sv; v.sSp = sp; v.sSt = st; v.sTt = now; }
+  if (net.trfH !== id) { net.trfH = id; net.trfOff = now - st; net.trfB = []; net.trfJit = 0; net.trfDl = null; } net.trfOff = Math.min(net.trfOff + 0.4, now - st); net.trfJit = Math.max(now - st - net.trfOff, (net.trfJit || 0) * 0.985);
+  const a = []; for (const v of vehicles) { if (v.kind !== 'traffic') continue; const sv = num(q[k++], -1e6, 1e6), sp = num(q[k++], -50, 50); if (sv === null || sp === null) return; a.push(sv, sp); }
+  const B = net.trfB, lb = B[B.length - 1]; if (lb && st <= lb.t) return; B.push({ t: st, a }); if (B.length > 45) B.shift(); net.trfGot = now;
+}
+const _tr = { s: 0, sp: 0 };
+function netTrafAt(i) {                                        // وين سيارة الشارع رقم i في الوقت المتفق عليه
+  const B = net.trfB; if (!B || !B.length || netHost() === net.id || performance.now() - net.trfGot > 2500) return null;
+  const ht = net.trfHt; if (!(ht > 0)) return null; let j = B.length - 1; while (j > 0 && B[j - 1].t > ht) j--; const b = B[j], a = B[j - 1] || b; if (b.a.length <= 2 * i + 1) return null;
+  if (ht >= b.t || a === b) { const e = Math.max(0, Math.min(0.6, (ht - b.t) / 1000)); _tr.s = b.a[2 * i] + b.a[2 * i + 1] * e; _tr.sp = b.a[2 * i + 1]; return _tr; }
+  const q = Math.max(0, (ht - a.t) / (b.t - a.t)); let d = b.a[2 * i] - a.a[2 * i]; d = ((d % pathLen) + pathLen * 1.5) % pathLen - pathLen / 2; _tr.s = a.a[2 * i] + d * q; _tr.sp = a.a[2 * i + 1] + (b.a[2 * i + 1] - a.a[2 * i + 1]) * q; return _tr;
 }
 function netDrop(id) { const o = net.others[id]; if (!o) return; if (o.role === 1 && vehicles[o.car] && vehicles[o.car].drv === id) netFree(vehicles[o.car]); scene.remove(o.g); if (o.lab) { o.lab.material.map.dispose(); o.lab.material.dispose(); } delete net.others[id]; netCount(); }
 function netCount() { const nw = document.getElementById('nowOn'); if (nw) { nw.style.display = NET_ON && net.up ? 'block' : 'none'; nw.textContent = '● الموجودين الآن: ' + (Object.keys(net.others).length + 1); }
@@ -1914,9 +1924,9 @@ function netTick(dt) {
   if (!NET_ON || !net.me) return; const now = performance.now(); netCars(dt);
   if (net.up) {
     const v = state.car || state.ride, role = state.car ? 1 : state.ride ? 2 : 0, m = [+(v ? v.x : state.x).toFixed(2), +(v ? v.z : state.z).toFixed(2), +(v ? v.th : state.th).toFixed(2), +state.y.toFixed(2), v ? vehicles.indexOf(v) : -1, net.me.look, net.me.name, role], s = JSON.stringify(m);
-    if (now - net.sendT > (state.car ? 100 : 160) && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; net.lastT = now; net.last = s; m.push(Math.round(now)); netPub(m); }
+    if (now - net.sendT > (state.car ? 100 : 160) && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; net.lastT = now; net.last = s; m.push(Math.round(now), Math.round(netHost() === net.id ? now : (net.trfHt || 0))); netPub(m); }
     if (state.car && now - (net.carT || 0) > 4000) { net.carT = now; netCarPub(state.car); }
-    if (netHost() === net.id && Object.keys(net.others).length && now - (net.trfT || 0) > 400) { net.trfT = now; const a = [Math.round(now)]; for (const q of vehicles) if (q.kind === 'traffic') a.push(+q.s.toFixed(1), +q.speed.toFixed(1)); netPubTo(NET_TRF + net.id, a, false); }
+    if (netHost() === net.id && Object.keys(net.others).length && now - (net.trfT || 0) > 200) { net.trfT = now; const a = [Math.round(now)]; for (const q of vehicles) if (q.kind === 'traffic') a.push(+q.s.toFixed(1), +q.speed.toFixed(1)); netPubTo(NET_TRF + net.id, a, false); }
     if (now - net.pingT > 20000) { net.pingT = now; netSend(new Uint8Array([0xC0, 0])); }
   }
   for (const id in net.others) { const o = net.others[id]; if (now - o.t > 9000) { netDrop(id); continue; }
@@ -1928,12 +1938,14 @@ function netTick(dt) {
 }
 function netCars(dt) {                                          // تحريك السيارات اللي يسوقها لاعبين ثانيين + تصحيح سيارات الشارع
   const now = performance.now(), k = Math.min(1, dt * 9);
+  if (net.trfB && net.trfB.length) { const want = Math.max(320, Math.min(1200, (net.trfJit || 0) * 1.15 + 260)); net.trfDl = net.trfDl == null ? 380 : net.trfDl + (want - net.trfDl) * Math.min(1, dt * (want > net.trfDl ? 4 : 0.4)); let ht = now - net.trfOff - net.trfDl;
+    const r = state.ride; if (r && r.kind === 'remote' && r.ht && Math.abs(now - net.trfOff - r.ht) < 5000) ht = r.ht;          // الراكب يشوف سيارات الشارع مثل ما يشوفها السايق بالضبط
+    net.trfHt = ht; }
   for (const v of vehicles) {
     if (v.kind === 'remote') { if (now - v.nt > 3500 || !net.others[v.drv]) { netFree(v); continue; } const B = v.buf; if (B && B.length) { const want = Math.max(260, Math.min(1100, (v.jit || 0) * 1.15 + 140)); v.dl = v.dl == null ? 320 : v.dl + (want - v.dl) * Math.min(1, dt * (want > v.dl ? 4 : 0.4)); const rt = now - v.off - v.dl;          // النت يوصل دفعات؟ نأخر العرض أكثر عشان الحركة ما توقف وتنط
-         let i = B.length - 1; while (i > 0 && B[i - 1].t > rt) i--; const b = B[i], a = B[i - 1] || b; let q = b.t > a.t ? (rt - a.t) / (b.t - a.t) : 1; q = Math.max(0, Math.min(1 + 250 / Math.max(60, b.t - a.t), q));      // يعرض السيارة متأخرة ثلث ثانية ويمشيها بين الأماكن بوقتها الصحيح
-        const tx = a.x + (b.x - a.x) * q, tz = a.z + (b.z - a.z) * q, tt = a.th + (b.th - a.th) * q, px = v.x, pz = v.z; if (Math.hypot(tx - v.x, tz - v.z) > 12) { v.x = tx; v.z = tz; v.th = tt; } else { const kk = Math.min(1, dt * 14); v.x += (tx - v.x) * kk; v.z += (tz - v.z) * kk; v.th += (tt - v.th) * kk; }
+         let i = B.length - 1; while (i > 0 && B[i - 1].t > rt) i--; const b = B[i], a = B[i - 1] || b; let q = b.t > a.t ? (rt - a.t) / (b.t - a.t) : 1; q = Math.max(0, Math.min(1 + 450 / Math.max(60, b.t - a.t), q)); v.ht = a.tt && b.tt ? a.tt + (b.tt - a.tt) * q : 0;      // يعرض السيارة متأخرة ثلث ثانية ويمشيها بين الأماكن بوقتها الصحيح
+        const tx = a.x + (b.x - a.x) * q, tz = a.z + (b.z - a.z) * q, tt = a.th + (b.th - a.th) * q, px = v.x, pz = v.z; if (Math.hypot(tx - v.x, tz - v.z) > 12) { v.x = tx; v.z = tz; v.th = tt; } else { const kk = Math.min(1, dt * 10); v.x += (tx - v.x) * kk; v.z += (tz - v.z) * kk; v.th += (tt - v.th) * kk; }
         const sp = Math.hypot(v.x - px, v.z - pz) / Math.max(dt, 0.001); v.speed += (sp - v.speed) * Math.min(1, dt * 5); } }
-    else if (v.kind === 'traffic' && v.sT != null && now - v.sTt < 2500) { const el = (now - net.trfOff - v.sSt - (state.ride ? 400 : 0)) / 1000; let d = v.sT + v.sSp * Math.max(-0.6, Math.min(1.2, el)) - v.s; d = ((d % pathLen) + pathLen * 1.5) % pathLen - pathLen / 2; v.s += Math.abs(d) > 30 ? d : d * Math.min(1, dt * 5); }
   }
   const r = state.ride; if (r) { if (r.kind !== 'remote') netRideOut(); else { state.x = r.x; state.z = r.z; state.th = r.th; state.speed = 0; } }
 }
