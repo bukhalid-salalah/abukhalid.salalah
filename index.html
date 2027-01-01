@@ -601,7 +601,7 @@ function buildExtra() {
     sbox(curb, 0.4, 0.5, HS_FRONT * 2, s * (HS_LEN + 0.2), 0.25, ZE);
   }
   const WALLC = [0xf1ece0, 0xe8dcc4, 0xf6f3ec, 0xe2d3b5, 0xdfe6ea], TRIM = [0x7a5a3a, 0x123c46, 0x8a3b2e, 0x4a4f57];
-  let hi = 0;
+  let hi = 0, IM = null;
   for (const s of [-1, 1]) for (const t of [-1, 1]) for (let x0 = 27; x0 + 13 <= HS_LEN; x0 += 14) {
     const xc = s * (x0 + 6.5), f = ZE + t * (HS_FRONT + 3.2), W = 10.5, D = 9, two = hi % 3 !== 1, H = two ? 7 : 4, zc = f + t * D / 2, wall = colorMat(WALLC[hi % 5], 0.9), trim = colorMat(TRIM[hi % 4], 0.7);
     sbox(wall, W, H, D, xc, H / 2, zc); sbox(trim, W + 0.4, 0.35, D + 0.4, xc, H + 0.17, zc);                 // البيت والسترة
@@ -613,22 +613,48 @@ function buildExtra() {
     for (const ex of [-1, 1]) { sbox(wall, 4.6, 1.7, 0.3, xc + ex * 4.2, 0.85, wz); sbox(trim, 0.5, 2.1, 0.5, xc + ex * 1.7, 1.05, wz); }
     palm(xc + s * 6.6, ZE + t * (HS_FRONT + 1.6), 0.7 + (hi % 3) * 0.08);
     if (hi % 2 === 0) { const lx = xc - s * 6.8, lz = ZE + t * (HS_HALF + 0.5); scyl(steel, 0.06, 0.1, 6.5, lx, 3.25, lz, 8); sbox(glowMat(0xfff6df, 1.2), 0.5, 0.12, 0.5, lx, 6.5, lz); posts.push([lx, lz, 0.14]); }
-    { // داخل البيت: غرفة لحالها بعيد عن القرية، يدخلها صاحب البيت أو اللي معه الرمز
-      const ix = -190 + hi * 20, iz = 150, iw = colorMat([0xefe6d2, 0xe3ecef, 0xf1e3d6, 0xe6eadb, 0xece3ee][hi % 5], 0.95), sofa = colorMat([0x8a3b2e, 0x123c46, 0x5a4a8a, 0x2f6b4a][hi % 4], 0.85), dark = colorMat(0x1b1d22, 0.4), rug = colorMat([0xa8433a, 0x2c5f7a, 0x7a5a2c][hi % 3], 1);
-      sbox(colorMat(0xcdb38a, 0.7), 9.6, 0.1, 8.6, ix, -0.05, iz); sbox(white, 9.6, 0.15, 8.6, ix, 3.28, iz);
-      for (const q of [-1, 1]) { sbox(iw, 9.6, 3.2, 0.3, ix, 1.6, iz + q * 4.15); sbox(iw, 0.3, 3.2, 8.6, ix + q * 4.65, 1.6, iz); }
-      sbox(wood, 1.5, 2.5, 0.12, ix, 1.25, iz - 3.96); sbox(trim, 1.9, 0.2, 0.14, ix, 2.6, iz - 3.96);                                   // الباب من جوه
-      for (const q of [-1, 1]) sbox(glowMat(0xfff6df, 1.5), 1.4, 0.05, 0.6, ix + q * 2.2, 3.19, iz);
-      sbox(rug, 3.6, 0.03, 2.4, ix - 1.4, 0.015, iz + 1.6);
-      sbox(sofa, 3.8, 0.5, 1.0, ix - 1.4, 0.25, iz + 3.4); sbox(sofa, 3.8, 0.75, 0.28, ix - 1.4, 0.85, iz + 3.82); for (const q of [-1, 1]) sbox(sofa, 0.3, 0.75, 1.0, ix - 1.4 + q * 1.9, 0.55, iz + 3.4);
-      sbox(wood, 1.5, 0.42, 0.8, ix - 1.4, 0.21, iz + 1.7);                                                                              // طاولة
-      sbox(wood, 0.5, 0.55, 2.2, ix + 4.2, 0.275, iz + 1.6); sbox(dark, 0.08, 1.05, 1.8, ix + 4.44, 1.45, iz + 1.6);                      // تلفزيون
-      sbox(wood, 2.1, 0.4, 2.8, ix + 3.3, 0.2, iz - 2.4); sbox(white, 1.9, 0.22, 2.6, ix + 3.3, 0.5, iz - 2.4); sbox(sofa, 1.9, 0.1, 1.5, ix + 3.3, 0.63, iz - 2.0); sbox(white, 1.2, 0.16, 0.5, ix + 3.3, 0.68, iz - 3.4);   // سرير
-      sbox(wood, 1.6, 2.1, 0.6, ix - 3.6, 1.05, iz - 3.6);                                                                               // دولاب
-      sbox(trim, 1.7, 1.1, 0.06, ix - 1.4, 2.1, iz + 3.96); sbox(colorMat(0xd9c7a0, 0.9), 1.5, 0.9, 0.07, ix - 1.4, 2.1, iz + 3.955);     // لوحة على الجدار
-      scyl(colorMat(0x8a5a2b, 0.8), 0.28, 0.22, 0.5, ix - 4.0, 0.25, iz + 3.5, 10); scyl(colorMat(0x3d7a3a, 1), 0.5, 0.15, 1.1, ix - 4.0, 1.05, iz + 3.5, 8);
+    { // داخل البيت: مجلس عماني وغرفة نوم، بعيد عن القرية. يدخلها صاحب البيت أو اللي معه الرمز
+      if (!IM) { const M = (t, o) => new THREE.MeshStandardMaterial(Object.assign({ map: t, roughness: 0.85 }, o || {})), B = t => new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+        IM = { floor: M(canvasTex(256, 256, (g, w, h) => { for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const x = c * 80 + (r % 2) * 40, v = 150 + ((r * 7 + c * 13) % 5) * 9; g.fillStyle = 'rgb(' + v + ',' + Math.round(v * 0.68) + ',' + Math.round(v * 0.42) + ')'; g.fillRect(x, r * 32, 79, 31); } g.fillStyle = 'rgba(60,35,15,.55)'; for (let r = 0; r <= 8; r++) g.fillRect(0, r * 32 - 1, w, 2); }, [4, 4]), { roughness: 0.5 }),
+          rugs: [['#8f1f24', '#e8c56a', '#1d2b4a'], ['#1f4d6b', '#f0dba0', '#7a1f24'], ['#5a2a6b', '#e9c46a', '#1f3d2b']].map(c => M(canvasTex(384, 256, (g, w, h) => { g.fillStyle = c[0]; g.fillRect(0, 0, w, h); g.strokeStyle = c[1]; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24); g.lineWidth = 3; g.strokeRect(30, 30, w - 60, h - 60);
+            g.fillStyle = c[2]; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(52 + i * 35, 38); g.lineTo(66 + i * 35, 52); g.lineTo(52 + i * 35, 66); g.lineTo(38 + i * 35, 52); g.fill(); g.beginPath(); g.moveTo(52 + i * 35, h - 38); g.lineTo(66 + i * 35, h - 52); g.lineTo(52 + i * 35, h - 66); g.lineTo(38 + i * 35, h - 52); g.fill(); }
+            g.fillStyle = c[1]; g.beginPath(); g.moveTo(w / 2, 70); g.lineTo(w / 2 + 90, h / 2); g.lineTo(w / 2, h - 70); g.lineTo(w / 2 - 90, h / 2); g.fill(); g.fillStyle = c[0]; g.beginPath(); g.moveTo(w / 2, 92); g.lineTo(w / 2 + 60, h / 2); g.lineTo(w / 2, h - 92); g.lineTo(w / 2 - 60, h / 2); g.fill(); g.fillStyle = c[2]; g.beginPath(); g.arc(w / 2, h / 2, 16, 0, 7); g.fill(); }), { roughness: 1 })),
+          stripe: M(canvasTex(128, 64, (g, w, h) => { const cs = ['#8f1f24', '#8f1f24', '#e8c56a', '#1b1b1b', '#e8c56a', '#8f1f24', '#f3ead2', '#8f1f24']; cs.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 16, 0, 16, h); }); }, [3, 1]), { roughness: 1 }),
+          view: B(canvasTex(256, 144, (g, w, h) => { const sk = g.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#6fb6ea'); sk.addColorStop(0.6, '#d6ecf7'); g.fillStyle = sk; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (const q of [[60, 30, 22], [85, 26, 16], [190, 40, 20]]) { g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.fill(); }
+            g.fillStyle = '#5f9a5a'; g.beginPath(); g.moveTo(0, 100); g.quadraticCurveTo(70, 50, 140, 92); g.quadraticCurveTo(200, 60, 256, 96); g.lineTo(256, 144); g.lineTo(0, 144); g.fill(); g.fillStyle = '#3f7f48'; g.beginPath(); g.moveTo(0, 118); g.quadraticCurveTo(120, 92, 256, 122); g.lineTo(256, 144); g.lineTo(0, 144); g.fill();
+            g.strokeStyle = '#5a3b1c'; g.lineWidth = 4; g.beginPath(); g.moveTo(210, 140); g.quadraticCurveTo(204, 100, 214, 72); g.stroke(); g.strokeStyle = '#2f6b32'; g.lineWidth = 5; for (let k = 0; k < 6; k++) { const a2 = -2.8 + k * 0.5; g.beginPath(); g.moveTo(214, 72); g.quadraticCurveTo(214 + Math.cos(a2) * 18, 60 + Math.sin(a2) * 10, 214 + Math.cos(a2) * 30, 76 + Math.sin(a2) * 6); g.stroke(); } })),
+          art: B(canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#0f3b33'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8c56a'; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = '#f3dc9a'; g.font = '900 46px Cairo, sans-serif'; g.fillText('أهلاً وسهلاً', w / 2, h / 2 + 4); })),
+          tv: B(canvasTex(256, 144, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#123c46'); q.addColorStop(1, '#0b1f26'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd84a'; g.font = '900 34px Cairo, sans-serif'; g.fillText('قرية أبو خالد', w / 2, h / 2 - 6); g.fillStyle = '#fff'; g.font = '700 16px Cairo, sans-serif'; g.fillText('صلالة', w / 2, h / 2 + 30); })),
+          blanket: M(canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#f1ece0'; g.fillRect(0, 0, w, h); g.fillStyle = '#b9472f'; for (let i = 0; i < 4; i++) g.fillRect(0, 8 + i * 32, w, 9); g.fillStyle = '#123c46'; for (let i = 0; i < 4; i++) g.fillRect(0, 22 + i * 32, w, 3); }, [1, 2]), { roughness: 1 }),
+          ceil: glowMat(0xf3efe4, 0.62), gold: colorMat(0xd9a93a, 0.35, 0.8), cream: colorMat(0xf3ead2, 0.95), dark: colorMat(0x17191d, 0.35), screenFrame: colorMat(0x0c0d10, 0.3), lamp: glowMat(0xffe7b0, 1.8), leaf: colorMat(0x3d7a3a, 1), pot: colorMat(0xb5653a, 0.8), curtain: colorMat(0x8f1f24, 1), glass: colorMat(0xbfd6de, 0.15, 0.6) };
+        IM.walls = [0xf3ead8, 0xe6eef0, 0xf4e6d8, 0xe9eedd, 0xefe6f0].map(c => texMat(T.plaster, 3, 1.2, c)); IM.seats = [0x7a1f24, 0x123c46, 0x4a3a7a, 0x2f5f44].map(c => colorMat(c, 0.95)); }
+      const ix = -190 + hi * 20, iz = 150, iw = IM.walls[hi % 5], seat = IM.seats[hi % 4];
+      sbox(IM.floor, 9.6, 0.1, 8.6, ix, -0.05, iz); sbox(IM.ceil, 9.6, 0.15, 8.6, ix, 3.28, iz);
+      for (const q of [-1, 1]) { sbox(iw, 9.6, 3.2, 0.3, ix, 1.6, iz + q * 4.15); sbox(iw, 0.3, 3.2, 8.6, ix + q * 4.65, 1.6, iz); sbox(wood, 9.0, 0.14, 0.05, ix, 0.07, iz + q * 3.98); sbox(wood, 0.05, 0.14, 8.0, ix + q * 4.48, 0.07, iz); sbox(IM.cream, 9.0, 0.12, 0.1, ix, 3.14, iz + q * 3.96); sbox(IM.cream, 0.1, 0.12, 8.0, ix + q * 4.46, 3.14, iz); }
+      sbox(wood, 1.5, 2.5, 0.12, ix, 1.25, iz - 3.96); sbox(trim, 1.9, 0.2, 0.14, ix, 2.6, iz - 3.96); sbox(IM.gold, 0.08, 0.22, 0.08, ix + 0.55, 1.15, iz - 3.88);      // الباب من جوه
+      scyl(IM.cream, 0.75, 0.75, 0.06, ix - 1.0, 3.17, iz + 0.8, 24); scyl(IM.lamp, 0.55, 0.55, 0.05, ix - 1.0, 3.13, iz + 0.8, 24); scyl(IM.lamp, 0.3, 0.3, 0.05, ix + 3.2, 3.17, iz - 2.2, 16);   // إنارة السقف
+      sbox(IM.rugs[hi % 3], 4.4, 0.03, 3.0, ix - 1.1, 0.016, iz + 1.2);
+      // المجلس العماني: جلسة أرضية على شكل حرف L مع مساند مخططة
+      sbox(seat, 5.5, 0.34, 0.95, ix - 1.55, 0.17, iz + 3.5); sbox(IM.stripe, 5.5, 0.5, 0.24, ix - 1.55, 0.6, iz + 3.85); sbox(seat, 0.95, 0.34, 3.3, ix - 3.98, 0.17, iz + 1.35); sbox(IM.stripe, 0.24, 0.5, 3.3, ix - 4.33, 0.6, iz + 1.35, Math.PI);
+      for (const q of [[-3.2, 3.45], [-1.55, 3.45], [0.1, 3.45], [-3.95, 2.1], [-3.95, 0.6]]) sbox(IM.cream, 0.55, 0.26, 0.55, ix + q[0], 0.47, iz + q[1], 0.5);
+      sbox(IM.stripe, 0.3, 0.3, 0.9, ix + 1.05, 0.5, iz + 3.5); sbox(IM.stripe, 0.9, 0.3, 0.3, ix - 3.98, 0.5, iz - 0.15);
+      // طاولة القهوة: صينية ودلة وفناجين وتمر
+      sbox(wood, 1.25, 0.06, 0.8, ix - 1.1, 0.36, iz + 1.3); for (const q of [[-0.55, -0.32], [0.55, -0.32], [-0.55, 0.32], [0.55, 0.32]]) sbox(wood, 0.07, 0.34, 0.07, ix - 1.1 + q[0], 0.17, iz + 1.3 + q[1]);
+      scyl(IM.gold, 0.3, 0.3, 0.02, ix - 1.25, 0.4, iz + 1.3, 20); scyl(IM.gold, 0.05, 0.1, 0.22, ix - 1.32, 0.52, iz + 1.3, 12); scyl(IM.gold, 0.02, 0.05, 0.08, ix - 1.32, 0.67, iz + 1.3, 8); for (const q of [0, 1, 2]) scyl(IM.cream, 0.035, 0.025, 0.05, ix - 1.12 + q * 0.09, 0.435, iz + 1.18 + q * 0.09, 8);
+      scyl(IM.cream, 0.16, 0.1, 0.05, ix - 0.7, 0.415, iz + 1.4, 14); scyl(colorMat(0x4a2a14, 0.8), 0.12, 0.12, 0.03, ix - 0.7, 0.45, iz + 1.4, 10);
+      // شباك يطل على جبال صلالة + ستاير
+      splane(IM.view, 2.3, 1.25, ix - 1.55, 2.0, iz + 3.985, Math.PI); for (const q of [-1, 1]) { sbox(IM.cream, 0.08, 1.4, 0.06, ix - 1.55 + q * 1.19, 2.0, iz + 3.97); sbox(IM.cream, 2.46, 0.08, 0.06, ix - 1.55, 2.0 + q * 0.66, iz + 3.97); sbox(IM.curtain, 0.5, 1.9, 0.1, ix - 1.55 + q * 1.55, 1.95, iz + 3.93); } sbox(IM.cream, 2.3, 0.04, 0.05, ix - 1.55, 2.0, iz + 3.975); sbox(IM.gold, 3.8, 0.06, 0.06, ix - 1.55, 2.93, iz + 3.93);
+      splane(IM.art, 1.5, 0.75, ix - 4.465, 2.05, iz + 1.35, Math.PI / 2); sbox(IM.gold, 0.04, 0.83, 1.58, ix - 4.5, 2.05, iz + 1.35);                          // لوحة أهلاً وسهلاً
+      // التلفزيون
+      sbox(wood, 0.5, 0.5, 2.4, ix + 4.2, 0.25, iz + 1.8); sbox(IM.dark, 0.52, 0.03, 2.44, ix + 4.2, 0.51, iz + 1.8); sbox(IM.screenFrame, 0.07, 1.12, 1.92, ix + 4.45, 1.5, iz + 1.8); splane(IM.tv, 1.8, 1.0, ix + 4.41, 1.5, iz + 1.8, -Math.PI / 2);
+      scyl(IM.pot, 0.26, 0.2, 0.45, ix + 4.0, 0.225, iz + 3.55, 10); for (const q of [0, 1, 2]) scyl(IM.leaf, 0.42 - q * 0.12, 0.1, 0.5, ix + 4.0, 0.7 + q * 0.38, iz + 3.55, 8);
+      // السرير والكومدينو والدولاب
+      sbox(wood, 2.2, 0.32, 2.9, ix + 3.25, 0.16, iz - 2.45); sbox(IM.cream, 2.0, 0.2, 2.7, ix + 3.25, 0.42, iz - 2.45); sbox(IM.blanket, 2.04, 0.08, 1.8, ix + 3.25, 0.55, iz - 2.05); sbox(wood, 2.2, 1.1, 0.12, ix + 3.25, 0.75, iz - 3.9); for (const q of [-1, 1]) sbox(IM.cream, 0.75, 0.16, 0.45, ix + 3.25 + q * 0.5, 0.6, iz - 3.5);
+      sbox(wood, 0.55, 0.5, 0.5, ix + 1.75, 0.25, iz - 3.65); scyl(IM.gold, 0.04, 0.09, 0.28, ix + 1.75, 0.64, iz - 3.65, 8); scyl(IM.lamp, 0.13, 0.2, 0.24, ix + 1.75, 0.9, iz - 3.65, 12);
+      sbox(wood, 1.7, 2.3, 0.62, ix - 3.6, 1.15, iz - 3.62); sbox(IM.dark, 0.03, 2.2, 0.02, ix - 3.6, 1.15, iz - 3.3); for (const q of [-1, 1]) sbox(IM.gold, 0.04, 0.3, 0.04, ix - 3.6 + q * 0.12, 1.2, iz - 3.29);
+      sbox(IM.gold, 0.05, 1.5, 0.75, ix - 4.48, 1.45, iz - 1.8); sbox(IM.glass, 0.03, 1.38, 0.63, ix - 4.45, 1.45, iz - 1.8);                                  // مراية
       rooms.push({ x0: ix - 4.5, x1: ix + 4.5, z0: iz - 4, z1: iz + 4, home: hi });
-      blocks.push([ix - 3.4, ix + 0.6, iz + 2.9, iz + 4], [ix - 2.15, ix - 0.65, iz + 1.3, iz + 2.1], [ix + 3.95, ix + 4.5, iz + 0.5, iz + 2.7], [ix + 2.25, ix + 4.35, iz - 3.8, iz - 1.0], [ix - 4.4, ix - 2.8, iz - 3.9, iz - 3.3]); posts.push([ix - 4.0, iz + 3.5, 0.35]);
+      blocks.push([ix - 4.5, ix + 1.25, iz + 2.95, iz + 4], [ix - 4.5, ix - 3.45, iz - 0.4, iz + 3.0], [ix - 1.75, ix - 0.45, iz + 0.88, iz + 1.72], [ix + 3.92, ix + 4.5, iz + 0.55, iz + 3.05], [ix + 2.1, ix + 4.4, iz - 3.95, iz - 0.95], [ix + 1.45, ix + 2.05, iz - 3.95, iz - 3.38], [ix - 4.48, ix - 2.72, iz - 3.95, iz - 3.28]); posts.push([ix + 4.0, iz + 3.55, 0.32]);
     }
     homes.push({ house: true, ix: -190 + hi * 20, iz: 150, x: xc, t, two, side: s, z: ZE, name: 'بيت رقم ' + (hi + 1) });
     hi++;
@@ -1883,10 +1909,10 @@ function houseSigns() {                                            // لوحة �
     g.fillStyle = !o ? '#fff' : '#ffd84a'; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 62; do { g.font = '900 ' + px + 'px Cairo, sans-serif'; px -= 4; } while (g.measureText(txt).width > 470 && px > 24); g.fillText(txt, 256, 64); sg.tx.needsUpdate = true; });
 }
 function houseMsg(m) {                                             // رسالة من السيرفر
-  if (m[1] === 'l' && Array.isArray(m[2]) && m[2].length === homes.length) { hs.list = m[2].map(o => Array.isArray(o) ? [String(o[0] || ''), +o[1] || 0, o[2] ? 1 : 0, o[3] ? 1 : 0] : null); houseSigns(); if (houseEl.style.display === 'flex') houseOpen(hs.open); }
+  if (m[1] === 'l' && Array.isArray(m[2]) && m[2].length === homes.length) { hs.list = m[2].map(o => Array.isArray(o) ? [String(o[0] || ''), +o[1] || 0, o[2] ? 1 : 0, o[3] ? (o[2] && /^\d{4}$/.test(String(o[3])) ? String(o[3]) : 1) : 0] : null); houseSigns(); if (houseEl.style.display === 'flex') houseOpen(hs.open); }
   else if (m[1] === 'cr' && +m[2] > 0 && +m[2] < 1e7) { game.money += Math.round(+m[2]); saveGame(); toast('انباع بيتك! وصلك ' + Math.round(+m[2]) + ' ريال'); }
   else if (m[1] === 'r') { hs.busy = 0; const op = m[2], ok = !!m[4], amt = Math.round(+m[5] || 0);
-    if (op === 'buy') { if (ok) { game.money -= amt; saveGame(); toast('مبروك! البيت رقم ' + (m[3] + 1) + ' صار لك'); houseShow(false); } else toast(m[6] === 'max' ? 'تقدر تملك ' + HOME_MAX + ' بيوت بس' : 'ما تم الشراء، يمكن أحد سبقك أو السعر تغير', true); }
+    if (op === 'buy') { if (ok) { game.money -= amt; saveGame(); toast('مبروك! البيت رقم ' + (m[3] + 1) + ' صار لك' + (m[7] ? ' · رمزه ' + m[7] : '')); houseShow(false); } else toast(m[6] === 'max' ? 'تقدر تملك ' + HOME_MAX + ' بيوت بس' : 'ما تم الشراء، يمكن أحد سبقك أو السعر تغير', true); }
     else if (op === 'drop') { if (ok) { game.money += amt; saveGame(); toast('رجعت البيت للقرية وأخذت ' + amt + ' ريال'); houseShow(false); } }
     else if (op === 'in') { if (ok) houseEnter(m[3]); else toast(m[6] === 'wait' ? 'جربت واجد، استنى دقيقة' : 'الرمز غلط', true); }
     else if (op === 'code') { if (ok) { toast(amt ? 'حطيت رمز للبيت، عطه اللي تبغاه يدخل' : 'شلت الرمز، البيت صار خاص لك بس'); houseShow(false); } }
@@ -1900,7 +1926,7 @@ function houseOpen(i) {
   add('h3', 'بيت رقم ' + (i + 1) + (homes[i].two ? ' · دورين' : ' · دور واحد'));
   if (!o) { add('p', 'هذا البيت للقرية وما له صاحب. السعر ' + base + ' ريال.'); add('button', 'اشتر البيت · ' + base + ' ريال', 'g').addEventListener('click', () => houseBuy(i, base)); }
   else if (o[2]) { add('button', 'ادخل بيتك', 'g').addEventListener('click', () => houseDo(['in', i, '']));
-    add('p', o[3] ? 'البيت عليه رمز: اللي معه الرمز يقدر يدخل.' : 'البيت خاص: ما أحد يدخله غيرك.'); const ci = add('input'); ci.type = 'text'; ci.inputMode = 'numeric'; ci.maxLength = 4; ci.placeholder = 'رمز من 4 أرقام للضيوف'; for (const ev of ['keydown', 'keyup', 'keypress']) ci.addEventListener(ev, e => e.stopPropagation());
+    add('p', o[3] ? 'رمز بيتك: ' + (o[3] === 1 ? '****' : o[3]) + ' · اللي معه الرمز يقدر يدخل. لو بعت البيت الرمز يروح للمشتري.' : 'البيت خاص بدون رمز: ما أحد يدخله غيرك.'); const ci = add('input'); ci.type = 'text'; ci.inputMode = 'numeric'; ci.maxLength = 4; ci.placeholder = 'رمز من 4 أرقام للضيوف'; for (const ev of ['keydown', 'keyup', 'keypress']) ci.addEventListener(ev, e => e.stopPropagation());
     add('button', o[3] ? 'غيّر الرمز' : 'حط رمز للضيوف').addEventListener('click', () => { if (!/^\d{4}$/.test(ci.value)) { toast('الرمز لازم 4 أرقام', true); return; } houseDo(['code', i, ci.value]); });
     if (o[3]) add('button', 'شيل الرمز (خاص لي بس)').addEventListener('click', () => houseDo(['code', i, '']));
     add('p', o[1] > 0 ? 'هذا بيتك، ومعروض للبيع بـ ' + o[1] + ' ريال.' : 'هذا بيتك. تقدر تعرضه للبيع بالسعر اللي تبغاه واللاعبين يشترونه منك.');
