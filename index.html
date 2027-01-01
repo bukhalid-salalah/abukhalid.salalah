@@ -123,6 +123,7 @@
   #me .looks button.on { border-color: #ffd84a; background: #26707f; } #me .looks canvas { width: 100%; height: auto; display: block; }
   #me .go { width: 100%; border: 0; border-radius: 12px; background: #ffd84a; color: #1b1b1b; font: 900 16px Cairo, sans-serif; padding: 9px; }
   #me .setup { margin: 0 0 10px; font-size: 12px; } #me textarea { width: 100%; box-sizing: border-box; margin-top: 6px; direction: ltr; font: 12px monospace; border-radius: 8px; }
+  #meBtn2 { position: fixed; z-index: 5; right: 8px; top: calc(42% + 72px); padding: 4px 10px; border-radius: 10px; border: 2px solid #8fd0ff; background: rgba(20,24,32,.8); color: #8fd0ff; font: 800 12px Cairo, sans-serif; touch-action: manipulation; } body.inshop #meBtn2 { display: none; }
   #meBtn { display: inline-block; margin: 8px 0 0 8px; cursor: pointer; font: 700 12px Cairo, sans-serif; color: #1b1b1b; background: #ffd84a; padding: 4px 12px; border-radius: 10px; } #netInfo { margin-top: 8px; color: #9fe6b8; font: 700 12px Cairo, sans-serif; text-align: center; }
 </style>
 </head>
@@ -165,7 +166,7 @@
   </div>
 </div>
 
-<div id="me"><div class="pn"><h3>اختر اسمك وشخصيتك</h3><input maxlength="14" placeholder="اكتب اسمك" autocomplete="off"><div class="looks"></div><div class="setup" style="display:none">انسخ هذا الكود وأرسله في المحادثة عشان تنقفل شخصية أبو خالد لك:<textarea readonly rows="3"></textarea></div><button class="go">ادخل القرية</button><p>اللاعبين الثانيين يشوفون اسمك وشخصيتك.</p></div></div>
+<div id="me"><div class="pn"><button class="x" style="float:left;border:0;border-radius:10px;background:#ffd84a;font:800 13px Cairo,sans-serif;padding:2px 10px">سكّر</button><h3>اختر اسمك وشخصيتك</h3><input maxlength="14" placeholder="اكتب اسمك" autocomplete="off"><div class="looks"></div><div class="setup" style="display:none">انسخ هذا الكود وأرسله في المحادثة عشان تنقفل شخصية أبو خالد لك:<textarea readonly rows="3"></textarea></div><button class="go">ادخل القرية</button><p>اللاعبين الثانيين يشوفون اسمك وشخصيتك.</p></div></div>
 <div id="loading"><img src="akwave.webp" alt=""><span>قرية أبو خالد…</span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1377,7 +1378,7 @@ function input() {
   return [fwd, turn];
 }
 function updateFoot(dt, fwd, turn) {
-  const target = fwd * (fwd > 0 ? 5.2 : 2.6);
+  const target = fwd * (fwd > 0 ? 7.6 : 3.4);
   state.speed += (target - state.speed) * Math.min(1, dt * 9);
   state.th += turn * 2.1 * dt;
   const nx = state.x - Math.sin(state.th) * state.speed * dt, nz = state.z - Math.cos(state.th) * state.speed * dt;
@@ -1389,9 +1390,9 @@ function updateFoot(dt, fwd, turn) {
   else state.speed *= 0.5;
   const raised = (Math.abs(state.x) > ROAD_HALF + 0.05 && state.z < 0.3 && state.z > STREET_END - 0.3) ? FL : 0.012;
   state.y += (raised - state.y) * Math.min(1, dt * 14);
-  const u = player.userData, mv = Math.abs(state.speed) / 5.2;
-  u.phase += dt * 9 * mv;
-  if (u.s.userData.key === 'people') { setWalker(u.s, SPR.npc[1][net.me.look - 1], NPC_PPM[1]); u.wk = (u.wk || 0) + ((mv > 0.08 ? 1 : 0) - (u.wk || 0)) * Math.min(1, dt * 10); animWalker(u.s, u.phase * 1.25, u.wk); }
+  const u = player.userData, mv = Math.abs(state.speed) / 7.6;
+  u.phase += dt * 11 * mv;
+  if (u.s.userData.key === 'people') { setWalker(u.s, SPR.npc[1][Math.max(0, net.me.look - 1)], NPC_PPM[1]); u.wk = (u.wk || 0) + ((mv > 0.08 ? 1 : 0) - (u.wk || 0)) * Math.min(1, dt * 10); animWalker(u.s, u.phase * 1.25, u.wk); }
   else setFrame(u.s, SPR.ak[0][mv > 0.08 ? [1, 2, 3, 2][Math.floor(u.phase) % 4] : 0], AK_PPM, false);
   player.position.set(state.x, state.y, state.z);
 }
@@ -1457,7 +1458,9 @@ const TALK = {
   office: ['السلام عليكم.', 'وعليكم السلام، عندنا عروض جديدة وزينة، تفضل استريح.'],
   own: ['السلام عليكم، كيف الشغل اليوم؟', 'وعليكم السلام أبو خالد، الشغل تمام والزباين كثير اليوم.'],
 };
-const TALK_A = { grocery: 'salam', market: 'salam', cafe: 'salam', barber: 'salam', food: 'salam', service: 'salam', office: 'salam' }, TALK_R = { market: 'market2', cafe: 'cafe2', service: 'service2' };   // الدخول سلام بس، الطلب والسعر لما يختار الغرض
+const TALK_A = { grocery: 'salam', market: 'salam', cafe: 'salam', barber: 'salam', food: 'salam', service: 'salam', office: 'salam' }, TALK_R = { market: 'market2', cafe: 'cafe2', service: 'service2' };
+const TALK_N = { food: ['food_n', 'وعليكم السلام. كل شي جاهز وحار، تفضل استريح.'], market: ['market_n', 'وعليكم السلام.'], cafe: ['grocery', 'وعليكم السلام أرباب، كل شي موجود، تفضل.'], service: ['salam_n', 'وعليكم السلام.'], barber: ['barber_n', 'تفضل استريح على الكرسي، دقايق ونبدأ.'], own: ['market_n', 'وعليكم السلام.'] };   // لاعب غير أبو خالد: الكاشير ما يناديه أبو خالد
+const notAK = () => typeof net !== 'undefined' && NET_ON && net.me && net.me.look !== 0;   // الدخول سلام بس، الطلب والسعر لما يختار الغرض
 function talkKind(name) {
   if (name === OFFICE_NAME) return 'own';
   const sh = SHOPS.find(q => q.n === name); if (!sh) return null;
@@ -1736,11 +1739,13 @@ function netPanel() {
   row.innerHTML = ''; LOOKS.forEach((nm, i) => { const bt = document.createElement('button'), c = document.createElement('canvas'), sp = document.createElement('span'); c.width = 90; c.height = 150; const g = c.getContext('2d');
     const im = i === 0 ? IMG.akwave : IMG.people, r = i === 0 ? AKW : SPR.npc[0][i - 1]; if (im) { const sc = Math.min(90 / r[2], 150 / r[3]); g.drawImage(im, r[0], r[1], r[2], r[3], (90 - r[2] * sc) / 2, 150 - r[3] * sc, r[2] * sc, r[3] * sc); }
     sp.textContent = nm + (i === 0 && !isOwner() ? ' (مقفول)' : ''); bt.appendChild(c); bt.appendChild(sp); if (i === pick) bt.className = 'on'; bt.onclick = async () => { if (i === 0 && !isOwner()) { if (!(await ownerAsk(box))) return; sp.textContent = nm; } pick = i; row.querySelectorAll('button').forEach((q, j) => q.className = j === i ? 'on' : ''); lockName(); }; row.appendChild(bt); });
+  const xb = box.querySelector('.x'); xb.style.display = net.me ? '' : 'none'; xb.onclick = () => { box.style.display = 'none'; };
   box.querySelector('.go').onclick = () => { net.me = { name: fixName(inp.value, pick), look: pick }; try { localStorage.setItem('akMe', JSON.stringify(net.me)); } catch (e) {} box.style.display = 'none'; netApplyLook(); net.last = ''; netConnect(); netCount(); };
 }
 function netStart() {
   if (!NET_ON) return; const pn = document.querySelector('#map .pn'), bt = document.createElement('div'), info = document.createElement('div');
   bt.id = 'meBtn'; bt.textContent = 'اسمي وشكلي'; info.id = 'netInfo'; pn.appendChild(info); pn.appendChild(bt); bt.addEventListener('click', () => { document.getElementById('map').style.display = 'none'; netPanel(); });
+  const sb = document.createElement('button'); sb.id = 'meBtn2'; sb.textContent = 'اسمي'; document.body.appendChild(sb); sb.addEventListener('click', netPanel);
   addEventListener('pagehide', () => { if (net.up) netPub({ bye: 1 }); });
   if (net.me && net.me.look === 0 && !isOwner()) net.me.look = 3; if (net.me) net.me.name = fixName(net.me.name, net.me.look);
   if (net.me) { netApplyLook(); netConnect(); } else netPanel(); netCount();
@@ -1766,7 +1771,7 @@ function talkUpdate(room) {
   const kind = name && talkKind(name), now = performance.now(); if (!kind) return;
   if (voice.last[name] && now - voice.last[name] < 15000) return; voice.last[name] = now;
   const token = voice.token, T = TALK[kind];
-  voice.timer = setTimeout(() => say('a_' + (TALK_A[kind] || kind), T[0], true, token).then(() => say('r_' + (TALK_R[kind] || kind), T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }), 500);
+  voice.timer = setTimeout(() => { const N = notAK() && TALK_N[kind]; (N && kind === 'own' ? say('a_salam', 'السلام عليكم.', true, token) : say('a_' + (TALK_A[kind] || kind), T[0], true, token)).then(() => N ? say('r_' + N[0], N[1], false, token) : say('r_' + (TALK_R[kind] || kind), T[1], false, token)).then(() => { if (voice.token === token) talkEl.style.display = 'none'; }); }, 500);
 }
 const vidBox = document.getElementById('vid'), vidEl = document.getElementById('vidEl');
 function vidOpen(src) { state.panel = true; talkStop(); voice.token = (voice.token || 0) + 1; if (typeof src === 'string' && vidEl.getAttribute('src') !== src) vidEl.setAttribute('src', src); vidBox.style.display = 'flex'; try { vidEl.currentTime = 0; } catch (e) {} const pr = vidEl.play(); if (pr && pr.catch) pr.catch(() => {}); }
