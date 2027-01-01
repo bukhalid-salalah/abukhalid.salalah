@@ -2052,7 +2052,7 @@ function houseOpen(i) {
     const inp = add('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = 1; inp.max = 999999; inp.placeholder = 'سعر البيع بالريال'; inp.value = o[1] > 0 ? o[1] : base; for (const ev of ['keydown', 'keyup', 'keypress']) inp.addEventListener(ev, e => e.stopPropagation());
     add('button', o[1] > 0 ? 'غيّر السعر' : 'اعرضه للبيع للاعبين', 'g').addEventListener('click', () => { const pr = Math.floor(+inp.value); if (!(pr >= 1 && pr <= 999999)) { toast('اكتب سعر من 1 إلى 999999', true); return; } houseDo(['sell', i, pr]); });
     if (o[1] > 0) add('button', 'شيله من البيع').addEventListener('click', () => houseDo(['sell', i, 0]));
-    add('button', 'رجّعه للقرية · تاخذ ' + Math.floor(base / 2) + ' ريال', 'r').addEventListener('click', () => houseDo(['drop', i])); }
+    add('p', 'البيت ما يرجع للقرية. لو ما تبغاه، اعرضه للبيع ولاعب ثاني يشتريه.'); }
   else if (o[1] > 0) { add('p', 'صاحب البيت: ' + cleanName(o[0]) + '. معروض للبيع بـ ' + o[1] + ' ريال.'); add('button', 'اشتره من ' + cleanName(o[0]) + ' · ' + o[1] + ' ريال', 'g').addEventListener('click', () => houseBuy(i, o[1])); }
   else add('p', 'صاحب البيت: ' + cleanName(o[0]) + '. البيت مو معروض للبيع.');
   if (o && !o[2]) { if (o[3]) { const ci = add('input'); ci.type = 'text'; ci.inputMode = 'numeric'; ci.maxLength = 4; ci.placeholder = 'رمز الدخول'; for (const ev of ['keydown', 'keyup', 'keypress']) ci.addEventListener(ev, e => e.stopPropagation()); add('button', 'ادخل بالرمز').addEventListener('click', () => { if (!/^\d{4}$/.test(ci.value)) { toast('الرمز 4 أرقام', true); return; } houseDo(['in', i, ci.value]); }); } else add('p', 'البيت خاص، ما أحد يدخله غير صاحبه.'); }

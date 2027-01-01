@@ -53,7 +53,7 @@ export class Room extends DurableObject {
       if (cur && cur.c && typeof m[3] === 'string' && m[3] === cur.c) { r.bad = 0; return reply(true); }
       r.bad = (r.bad || 0) + 1; if (r.bad >= 5) { r.bad = 0; r.lock = now + 60000; } return reply(false, 0, 'code'); }
     else if (op === 'code') { const c = m[3]; if (!cur || cur.k !== att.k || typeof c !== 'string' || !/^(\d{4})?$/.test(c)) return reply(false); cur.c = c; reply(true, c ? 1 : 0); }
-    else if (op === 'drop') { if (!cur || cur.k !== att.k) return reply(false); h[i] = null; reply(true, Math.floor(BASE(i) / 2)); }
+    else if (op === 'drop') return reply(false, 0, 'no');          // البيت ما يرجع للقرية: لازم ينباع للاعب ثاني
     else return;
     await this.ctx.storage.put('own', this.own); this.ownCast();
   }
