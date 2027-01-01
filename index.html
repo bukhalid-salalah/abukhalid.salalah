@@ -14,6 +14,7 @@
   #title img { height: 34px; vertical-align: middle; margin: -6px 0 -4px 6px; }
   #title { top: 12px; right: 12px; background: #123c46; color: #ffc821; font-weight: 900; font-size: 16px;
            padding: 5px 14px; border-radius: 12px; border: 2px solid #ffc821; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+  #nowOn { top: 50px; left: 12px; background: rgba(20,24,32,.8); color: #7dffb0; font-weight: 800; font-size: 13px; padding: 4px 11px; border-radius: 10px; }
   #place { top: 12px; left: 12px; background: rgba(20,24,32,.8); color: #fff; font-weight: 800; font-size: 14px;
            padding: 7px 14px; border-radius: 12px; max-width: 52vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #speed { top: 58px; left: 12px; background: rgba(20,24,32,.8); color: #7CFFB2; font-weight: 900; font-size: 20px;
@@ -105,6 +106,7 @@
   body.inshop #hint, body.inshop #act { display: none !important; } body.inshop #talk { bottom: 230px; }
   /* شاشة أنظف: شريط رفيع فوق، والمهام والخارطة أزرار صغيرة على الجنب */
   #title { display: none; }
+  #nowOn { top: 36px; left: 8px; font-size: 11px; padding: 3px 9px; border-radius: 9px; }
   #place { top: 8px; left: 8px; font-size: 11px; padding: 3px 9px; border-radius: 9px; max-width: 44vw; }
   #wallet { top: 8px; right: 8px; font-size: 12px; padding: 3px 9px; border-radius: 9px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
   #wallet small { margin: 0 !important; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; }
@@ -132,6 +134,7 @@
 
 <div id="title" class="hud"><img src="akface.webp" alt="">قرية أبو خالد</div>
 <div id="place" class="hud">بداية القرية</div>
+<div id="nowOn" class="hud" style="display:none"></div>
 <div id="speed" class="hud">٠ كم/س</div>
 <div id="hint" class="hud">يسار الشاشة: اسحب للمشي · يمين الشاشة: اسحب تلف النظر<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>احتفال عام 2027: جرّب عجلة الحظ · كل من المطاعم لا تجوع<br>أرسل الرابط لربعك والعبوا مع بعض أونلاين</div>
 <button id="act"></button>
@@ -1808,7 +1811,8 @@ function netTrafGot(id, q) {                                   // سيارات �
   for (const v of vehicles) { if (v.kind !== 'traffic') continue; const sv = num(q[k++], -1e6, 1e6); if (sv === null) return; v.sT = sv; v.sTt = now; }
 }
 function netDrop(id) { const o = net.others[id]; if (!o) return; if (o.role === 1 && vehicles[o.car] && vehicles[o.car].drv === id) netFree(vehicles[o.car]); scene.remove(o.g); if (o.lab) { o.lab.material.map.dispose(); o.lab.material.dispose(); } delete net.others[id]; netCount(); }
-function netCount() { const el = document.getElementById('netInfo'); if (el) el.textContent = !NET_ON ? '' : net.up ? 'أونلاين · معك ' + Object.keys(net.others).length + ' لاعب' : (net.me ? 'جاري الاتصال…' : ''); }
+function netCount() { const nw = document.getElementById('nowOn'); if (nw) { nw.style.display = NET_ON && net.up ? 'block' : 'none'; nw.textContent = '● الموجودين الآن: ' + (Object.keys(net.others).length + 1); }
+  const el = document.getElementById('netInfo'); if (el) el.textContent = !NET_ON ? '' : net.up ? 'أونلاين · معك ' + Object.keys(net.others).length + ' لاعب' : (net.me ? 'جاري الاتصال…' : ''); }
 function netFace(o, dx, dz, moving, dt) {                      // يختار صورة قدّام أو ورا حسب اتجاه اللاعب والكاميرا
   const front = Math.sin(o.th) * dx + Math.cos(o.th) * dz < 0 ? 1 : 0;      // th مثل اللاعب: يمشي باتجاه (-sin, -cos)
   o.phase += dt * 11 * (moving ? 1 : 0); const step = (o.mv || 0) > 0.4 ? WALK[Math.floor(o.phase) % 4] : 0;
