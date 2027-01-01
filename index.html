@@ -1813,21 +1813,33 @@ const fixName = (name, look) => look === 0 ? AKN : (isAkName(name) ? 'لاعب' 
 const net = { id: Math.random().toString(36).slice(2, 10), me: null, ws: null, up: false, buf: new Uint8Array(0), others: {}, sendT: 0, last: '', lastT: 0, bi: 0, retry: 0, pingT: 0 };
 try { const q = JSON.parse(localStorage.getItem('akMe') || 'null'); if (q && typeof q.look === 'number') net.me = { name: cleanName(q.name), look: Math.max(0, Math.min(4, q.look | 0)) }; if (net.me && net.me.look === 0 && !(localStorage.getItem('akOwner'))) net.me.look = 3; } catch (e) {}
 const NET_TOPIC = 'akvillage/v1/p/', NET_CAR = 'akvillage/v1/c/', NET_TRF = 'akvillage/v1/t/', NET_HRN = 'akvillage/v1/h/';
-const NET_URLS = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('mq')) ? [new URLSearchParams(location.search).get('mq')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const NET_SRV = 'wss://abukhalid-game.albahja-realestate.workers.dev/ws';          // سيرفر اللعبة الخاص؛ لو وقف نرجع للخدمة العامة
+const NET_URLS = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('mq')) ? [new URLSearchParams(location.search).get('mq')] : (location.hostname === 'localhost' && new URLSearchParams(location.search).get('srv')) ? [new URLSearchParams(location.search).get('srv')] : [NET_SRV, 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const _te = new TextEncoder(), _td = new TextDecoder();
 function mqStr(s) { const b = _te.encode(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
 function mqPack(type, parts) { let n = 0; for (const p of parts) n += p.length; const len = []; let x = n; do { let d = x % 128; x = Math.floor(x / 128); if (x > 0) d |= 128; len.push(d); } while (x > 0);
   const o = new Uint8Array(1 + len.length + n); o[0] = type; o.set(len, 1); let k = 1 + len.length; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
 function netSend(pk) { try { if (net.ws && net.ws.readyState === 1) net.ws.send(pk); } catch (e) {} }
-function netPub(obj) { netSend(mqPack(0x30, [mqStr(NET_TOPIC + net.id), _te.encode(JSON.stringify(obj))])); }
-function netPubTo(topic, obj, retain) { netSend(mqPack(retain ? 0x31 : 0x30, [mqStr(topic), _te.encode(JSON.stringify(obj))])); }
+function netPub(obj) { netPubTo(NET_TOPIC + net.id, obj, false); }
+function netPubTo(topic, obj, retain) { if (net.srv) netSend(JSON.stringify(['x', topic, obj, retain ? 1 : 0])); else netSend(mqPack(retain ? 0x31 : 0x30, [mqStr(topic), _te.encode(JSON.stringify(obj))])); }
+function netDispatch(topic, q) {                                 // رسالة وصلت من لاعب ثاني
+  if (topic.indexOf(NET_HRN) === 0) { hornGot(topic.slice(NET_HRN.length), q); return; }
+  if (topic.indexOf(NET_CAR) === 0) { netCarGot(+topic.slice(NET_CAR.length), q); return; }
+  if (topic.indexOf(NET_TRF) === 0) { netTrafGot(topic.slice(NET_TRF.length), q); return; }
+  if (topic.indexOf(NET_TOPIC) !== 0) return; const id = topic.slice(NET_TOPIC.length); if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id)) return; netGot(id, q);
+}
 function netConnect() {
   if (!NET_ON || !net.me || net.ws) return;
-  let ws; try { ws = new WebSocket(NET_URLS[net.bi % NET_URLS.length], 'mqtt'); } catch (e) { net.bi++; net.retry = setTimeout(netConnect, 5000); return; }
-  net.ws = ws; ws.binaryType = 'arraybuffer'; net.buf = new Uint8Array(0);
-  ws.onopen = () => { const will = _te.encode('{"bye":1}'), wl = new Uint8Array([will.length >> 8, will.length & 255]);
+  const url = NET_URLS[net.bi % NET_URLS.length], srv = url === NET_SRV || (location.hostname === 'localhost' && !!new URLSearchParams(location.search).get('srv'));
+  let ws; try { ws = srv ? new WebSocket(url + '?id=' + net.id) : new WebSocket(url, 'mqtt'); } catch (e) { net.bi++; net.retry = setTimeout(netConnect, 5000); return; }
+  net.ws = ws; net.srv = srv; ws.binaryType = 'arraybuffer'; net.buf = new Uint8Array(0);
+  if (srv) { const giveUp = setTimeout(() => { if (net.ws === ws && !net.up) { try { ws.close(); } catch (e) {} } }, 6000);
+    ws.onopen = () => { clearTimeout(giveUp); net.up = true; net.last = ''; net.ping = 0; netCount(); };
+    ws.onmessage = (ev) => { if (typeof ev.data !== 'string' || ev.data.length > 3000) return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!Array.isArray(m)) return;
+      if (m[0] === 'q') { const d = performance.now() - m[1]; if (d >= 0 && d < 5000) { net.ping = net.ping ? net.ping * 0.6 + d * 0.4 : d; netCount(); } } else if (m[0] === 'x' && typeof m[1] === 'string') netDispatch(m[1], m[2]); }; }
+  else ws.onopen = () => { const will = _te.encode('{"bye":1}'), wl = new Uint8Array([will.length >> 8, will.length & 255]);
     ws.send(mqPack(0x10, [mqStr('MQTT'), new Uint8Array([4, 0x06, 0, 30]), mqStr('akv' + net.id), mqStr(NET_TOPIC + net.id), wl, will])); };
-  ws.onmessage = (ev) => { const d = new Uint8Array(ev.data), b = new Uint8Array(net.buf.length + d.length); b.set(net.buf); b.set(d, net.buf.length); net.buf = b; netParse(); };
+  if (!srv) ws.onmessage = (ev) => { const d = new Uint8Array(ev.data), b = new Uint8Array(net.buf.length + d.length); b.set(net.buf); b.set(d, net.buf.length); net.buf = b; netParse(); };
   ws.onclose = ws.onerror = () => { if (net.ws !== ws) return; const was = net.up; net.ws = null; net.up = false; if (!was) net.bi++; clearTimeout(net.retry); net.retry = setTimeout(netConnect, 4000); netCount(); };
 }
 function netParse() {
@@ -1835,9 +1847,7 @@ function netParse() {
     if (b.length < i + len) return; const body = b.subarray(i, i + len), type = b[0] >> 4; net.buf = b.slice(i + len);
     if (type === 2) { if (body[1] === 0) { net.up = true; netSend(mqPack(0x82, [new Uint8Array([0, 1]), mqStr('akvillage/v1/#'), new Uint8Array([0])])); net.last = ''; netCount(); } else { try { net.ws.close(); } catch (e) {} } }
     else if (type === 3 && body.length > 2) { const tl = (body[0] << 8) | body[1]; if (tl + 2 > body.length || len > 1500) continue; const topic = _td.decode(body.subarray(2, 2 + tl)); let p = 2 + tl; if ((b[0] & 6) !== 0) p += 2;
-      if (topic.indexOf(NET_HRN) === 0) { let q; try { q = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } hornGot(topic.slice(NET_HRN.length), q); continue; }
-      if (topic.indexOf(NET_CAR) === 0 || topic.indexOf(NET_TRF) === 0) { let q; try { q = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } const key = topic.slice(NET_CAR.length); if (topic.indexOf(NET_CAR) === 0) netCarGot(+key, q); else netTrafGot(key, q); continue; }
-      if (topic.indexOf(NET_TOPIC) !== 0) continue; const id = topic.slice(NET_TOPIC.length); if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id)) continue; let m; try { m = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } netGot(id, m); } }
+      let q; try { q = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } netDispatch(topic, q); } }
 }
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : null;
 function netGot(id, m) {
@@ -1888,7 +1898,7 @@ function netTrafAt(i) {                                        // وين سيا�
   const q = Math.max(0, (ht - a.t) / (b.t - a.t)); let d = b.a[2 * i] - a.a[2 * i]; d = ((d % pathLen) + pathLen * 1.5) % pathLen - pathLen / 2; _tr.s = a.a[2 * i] + d * q; _tr.sp = a.a[2 * i + 1] + (b.a[2 * i + 1] - a.a[2 * i + 1]) * q; return _tr;
 }
 function netDrop(id) { const o = net.others[id]; if (!o) return; if (o.role === 1 && vehicles[o.car] && vehicles[o.car].drv === id) netFree(vehicles[o.car]); scene.remove(o.g); if (o.lab) { o.lab.material.map.dispose(); o.lab.material.dispose(); } delete net.others[id]; netCount(); }
-function netCount() { const nw = document.getElementById('nowOn'); if (nw) { nw.style.display = NET_ON && net.up ? 'block' : 'none'; nw.textContent = '● الموجودين الآن: ' + (Object.keys(net.others).length + 1); }
+function netCount() { const nw = document.getElementById('nowOn'); if (nw) { nw.style.display = NET_ON && net.up ? 'block' : 'none'; nw.textContent = '● الموجودين الآن: ' + (Object.keys(net.others).length + 1) + (net.srv && net.ping ? ' · ' + Math.round(net.ping) + 'ms' : ''); }
   const el = document.getElementById('netInfo'); if (el) el.textContent = !NET_ON ? '' : net.up ? 'أونلاين · معك ' + Object.keys(net.others).length + ' لاعب' : (net.me ? 'جاري الاتصال…' : ''); }
 function netFace(o, dx, dz, moving, dt) {                      // يختار صورة قدّام أو ورا حسب اتجاه اللاعب والكاميرا
   const front = Math.sin(o.th) * dx + Math.cos(o.th) * dz < 0 ? 1 : 0;      // th مثل اللاعب: يمشي باتجاه (-sin, -cos)
@@ -1927,7 +1937,7 @@ function netTick(dt) {
     if (now - net.sendT > (state.car ? 100 : 160) && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; net.lastT = now; net.last = s; m.push(Math.round(now), Math.round(netHost() === net.id ? now : (net.trfHt || 0))); netPub(m); }
     if (state.car && now - (net.carT || 0) > 4000) { net.carT = now; netCarPub(state.car); }
     if (netHost() === net.id && Object.keys(net.others).length && now - (net.trfT || 0) > 200) { net.trfT = now; const a = [Math.round(now)]; for (const q of vehicles) if (q.kind === 'traffic') a.push(+q.s.toFixed(1), +q.speed.toFixed(1)); netPubTo(NET_TRF + net.id, a, false); }
-    if (now - net.pingT > 20000) { net.pingT = now; netSend(new Uint8Array([0xC0, 0])); }
+    if (now - net.pingT > (net.srv ? 8000 : 20000)) { net.pingT = now; netSend(net.srv ? JSON.stringify(['q', Math.round(now)]) : new Uint8Array([0xC0, 0])); }
   }
   for (const id in net.others) { const o = net.others[id]; if (now - o.t > 9000) { netDrop(id); continue; }
     const k = Math.min(1, dt * 9), px = o.x, pz = o.z; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.y += (o.ty - o.y) * k; let d = o.tth - o.th; d = Math.atan2(Math.sin(d), Math.cos(d)); o.th += d * k;
