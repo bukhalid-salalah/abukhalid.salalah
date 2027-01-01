@@ -2,7 +2,8 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const PRE = 'akvillage/v1/';
-const HOMES = 20, BASE = (i) => (i % 3 !== 1 ? 5000 : 3000);          // نفس أسعار اللعبة: دورين 5000، دور واحد 3000
+const HOMES = 32, BASE = (i) => (i >= 20 ? ((i - 20) % 3 === 2 ? 80000 : 50000) : i % 3 !== 1 ? 5000 : 3000);   // 20 بيت + 12 فيلا في حي القصور (50 ألف، واللي على النافورة 80 ألف)
+//          // نفس أسعار اللعبة: دورين 5000، دور واحد 3000
 const OK_ORIGIN = (o) => !o || o === 'https://bukhalid-salalah.github.io' || /^http:\/\/localhost(:\d+)?$/.test(o);
 
 export class Room extends DurableObject {
