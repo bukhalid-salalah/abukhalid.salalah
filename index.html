@@ -1630,7 +1630,7 @@ function buy(name, it) {
   const r = ORDER_R[kind] || ORDER_R.market;
   const vi = VO_I.indexOf(it[0]), vp = (VO_P[r[0]] || []).indexOf(it[0] + '|' + it[1]);                    // لو ما فيه تسجيل للغرض: الكلام العام القديم
   const ask = vi >= 0 ? say('vo/i' + vi, 'أبغى ' + it[0] + '.', true, token) : say('a_order', 'أبغى هذا لو سمحت.', true, token);
-  ask.then(() => vp >= 0 ? say('vo/' + r[0].slice(2) + '_' + vp, it[0] + '، ' + (VO_W[it[1]] || 'بـ ' + it[1] + ' ريال') + '.', false, token) : say(r[0], r[1], false, token)).then(() => { if (voice.token === token) { talkEl.style.display = 'none'; menuBusy(false); } });
+  ask.then(() => vp >= 0 ? say('vo/' + r[0].slice(2) + '_' + vp, it[0] + '، ' + (VO_W[it[1]] || 'بـ ' + it[1] + ' ريال') + '.', false, token).then(() => say('vo/tamm', 'تم.', true, token)) : say(r[0], r[1], false, token)).then(() => { if (voice.token === token) { talkEl.style.display = 'none'; menuBusy(false); } });
 }
 window.__shop = { game, buy, doWork, menuFor };
 function talkUpdate(room) {
