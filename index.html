@@ -1697,7 +1697,7 @@ const walletEl = document.getElementById('wallet'), menuEl = document.getElement
 const FULL_SECS = 420, FOOD_SHOPS = ['سوبرماركت', 'بقالة الخير', 'فواكه وجوز الهند', 'حلوى عمانية', 'سمك طازج', 'خضار وفواكه', 'عسل الجبل'];   // يجوع بعد 7 دقايق لعب
 const starving = () => game.food <= 0; let foodPc = -1, foodSave = 0, hungryMsg = 0;
 const isFood = name => { const sh = SHOPS.find(q => name.indexOf(q.n) === 0 || q.n.indexOf(name) === 0); return (sh && sh.t === 'food') || FOOD_SHOPS.indexOf(name) >= 0; };
-function drawWallet() { const pc = Math.round(game.food * 100); walletEl.innerHTML = 'الفلوس: ' + game.money + ' ريال<small class="' + (pc < 20 ? 'low' : '') + '">الشبع <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪</small>'; }
+function drawWallet() { const pc = Math.round(game.food * 100); walletEl.innerHTML = 'الفلوس: ' + (game.money >= 10000 ? game.money.toLocaleString('en-US') : game.money) + ' ريال<small class="' + (pc < 20 ? 'low' : '') + '">الشبع <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪</small>'; }
 function tickFood(dt) {
   if (state.panel) return; game.food = Math.max(0, game.food - dt / FULL_SECS); const pc = Math.round(game.food * 100);
   if (pc !== foodPc) { const was = foodPc; foodPc = pc; drawWallet(); if (pc === 20 && was > 20) toast('أبو خالد بدأ يجوع، كل من أي مطعم', true); if (pc === 0 && was > 0) toast('أبو خالد جوعان مرة! ما يقدر يشتغل ويمشي ببطء', true); }
@@ -1920,6 +1920,7 @@ function netCars(dt) {                                          // تحريك ا
 function netRideOut() { const v = state.ride; if (!v) return; const lx = -Math.cos(v.th), lz = Math.sin(v.th); state.ride = null; player.visible = true; state.speed = 0;
   for (const k of [-1.75, 1.75, -2.4, 2.4, -3.2, 3.2]) { const x = v.x + lx * k, z = v.z + lz * k; if (walkable(x, z) && !insideAnyCar(x, z, 0.25)) { state.x = x; state.z = z; state.th = v.th; return; } } }
 function netApplyLook() {                                       // شكلي أنا في اللعبة
+  if (NET_ON && net.me && net.me.look === 0 && game.money < 1000000) { game.money = 1000000; drawWallet(); try { localStorage.setItem('akGame', JSON.stringify({ money: game.money, bag: game.bag, day: game.day, food: game.food })); } catch (e) {} }   // صاحب اللعبة: مليون ريال
   const u = player.userData, look = net.me ? net.me.look : 0, key = IMG.pwalk ? 'pwalk' : look === 0 ? 'akback' : 'people'; if (u.s.userData.key === key) { u.s.userData.f = -1; return; }
   player.remove(u.s); u.s = key === 'people' ? makeWalker(key) : makeSprite(key); player.add(u.s);
 }
