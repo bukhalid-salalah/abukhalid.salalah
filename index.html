@@ -133,7 +133,7 @@
 <div id="title" class="hud"><img src="akface.webp" alt="">قرية أبو خالد</div>
 <div id="place" class="hud">بداية القرية</div>
 <div id="speed" class="hud">٠ كم/س</div>
-<div id="hint" class="hud">اسحب على الشاشة للمشي<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>احتفال عام 2027: جرّب عجلة الحظ · كل من المطاعم لا تجوع</div>
+<div id="hint" class="hud">اسحب على الشاشة للمشي<br>ادخل أي محل من بابه · اقرب من أي سيارة واقفة عشان تسوقها<br>الوظائف في مكتب التوظيف · عبّي بترول من المحطة<br>احتفال عام 2027: جرّب عجلة الحظ · كل من المطاعم لا تجوع<br>أرسل الرابط لربعك والعبوا مع بعض أونلاين</div>
 <button id="act"></button>
 <div id="stick"><div id="knob"></div></div>
 <div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b1b" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#3a3f46" stroke-width="8"/>
@@ -1666,7 +1666,7 @@ function menuShow(name) {
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
     const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads5.mp4')); ops.appendChild(b2);
-    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village4.mp4')); ops.appendChild(b3); }
+    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village5.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
     for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
