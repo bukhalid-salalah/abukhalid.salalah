@@ -607,13 +607,33 @@ function buildExtra() {
     const bx = s * 11.2; sbox(wood, 0.6, 0.12, 2.4, bx, 0.5, gz); sbox(wood, 0.1, 0.55, 2.4, bx + s * 0.3, 0.8, gz); for (const q of [-1, 1]) sbox(steel, 0.5, 0.5, 0.1, bx, 0.25, gz + q); blocks.push([bx - 0.35, bx + 0.35, gz - 1.2, gz + 1.2]);
   }
   for (const s of [-1, 1]) for (const lz of [PZ0 + 4, PZ0 + 28, PZ1 - 3]) { const lx = s * (PZX - 1.5); scyl(steel, 0.07, 0.11, 7, lx, 3.5, lz, 8); sgeo(glowMat(0xfff6df, 1.2), new THREE.SphereGeometry(0.34, 10, 8), lx, 7.1, lz); posts.push([lx, lz, 0.14]); }
-  // ملعب كرة
-  const mz = PZ1 - 12, MW = 34, MD = 18, turf = colorMat(0x3f8f45, 1);
-  sbox(turf, MW, 0.05, MD, 0, 0.035, mz);
-  for (const q of [-1, 1]) { sbox(white, MW, 0.012, 0.14, 0, 0.068, mz + q * (MD / 2 - 0.1)); sbox(white, 0.14, 0.012, MD, q * (MW / 2 - 0.1), 0.068, mz); }
-  sbox(white, 0.14, 0.012, MD, 0, 0.068, mz); const cr = new THREE.RingGeometry(2.6, 2.74, 32); cr.rotateX(-Math.PI / 2); sgeo(white, cr, 0, 0.07, mz);
-  for (const q of [-1, 1]) { const gx = q * (MW / 2 - 0.1); for (const e of [-1, 1]) { scyl(white, 0.07, 0.07, 2.2, gx, 1.1, mz + e * 2.4, 8); posts.push([gx, mz + e * 2.4, 0.1]); } sbox(white, 0.14, 0.14, 4.94, gx, 2.2, mz); sbox(white, 0.14, 0.012, 7, q * (MW / 2 - 3.4), 0.068, mz); for (const e of [-1, 1]) sbox(white, 3.4, 0.012, 0.14, q * (MW / 2 - 1.7), 0.068, mz + e * 3.5); }
-  sgeo(colorMat(0xf4f4f2, 0.5), new THREE.SphereGeometry(0.22, 12, 10), 1.2, 0.28, mz + 0.8);
+  // حديقة كبيرة: عشب، ممرات، ورود، مظلة جلسة، وألعاب أطفال
+  const mz = PZ1 - 13, GW = 56, GD = 20, path = colorMat(0xd8c9a6, 0.95), bush = colorMat(0x3d7a3a, 1), hut = colorMat(0x8a5a2b, 0.8), roofM = colorMat(0xb5512f, 0.8);
+  sbox(curb, GW + 0.4, 0.14, GD + 0.4, 0, 0.07, mz); sbox(grass, GW, 0.16, GD, 0, 0.09, mz);
+  sbox(path, GW, 0.02, 2.4, 0, 0.18, mz); sbox(path, 2.4, 0.02, GD, 0, 0.18, mz); for (const q of [-1, 1]) sbox(path, 2, 0.02, GD, q * 15, 0.18, mz);   // ممرات
+  const FLW = [0xe8456b, 0xf2c230, 0xffffff, 0xd24fd0, 0xf28a30];
+  for (const qx of [-1, 1]) for (const qz of [-1, 1]) {                       // أحواض ورود
+    const bx = qx * 7.8, bz = mz + qz * 5.4; sgeo(colorMat(0x6b4a2e, 1), new THREE.CylinderGeometry(2.1, 2.2, 0.3, 18), bx, 0.32, bz); posts.push([bx, bz, 2.2]);
+    for (let i = 0; i < 14; i++) { const a2 = i * 2.4, r = 0.45 + (i % 4) * 0.42; sgeo(bush, new THREE.SphereGeometry(0.3, 6, 5), bx + Math.cos(a2) * r, 0.55, bz + Math.sin(a2) * r); sgeo(colorMat(FLW[(i + (qx > 0 ? 1 : 0) + (qz > 0 ? 2 : 0)) % 5], 0.8), new THREE.SphereGeometry(0.17, 6, 5), bx + Math.cos(a2) * r, 0.86, bz + Math.sin(a2) * r); }
+  }
+  for (let x = -GW / 2 + 1; x <= GW / 2 - 1; x += 2.2) for (const q of [-1, 1]) { if (Math.abs(x) < 2 || Math.abs(Math.abs(x) - 15) < 1.6) continue; sgeo(bush, new THREE.SphereGeometry(0.62, 7, 6), x, 0.55, mz + q * (GD / 2 - 0.7)); }   // سياج شجيرات
+  for (const q of [-1, 1]) blocks.push([q * (GW / 4 + 4.2) - (GW / 4 - 5.4), q * (GW / 4 + 4.2) + (GW / 4 - 5.4), mz + GD / 2 - 1.4, mz + GD / 2], [q * (GW / 4 + 4.2) - (GW / 4 - 5.4), q * (GW / 4 + 4.2) + (GW / 4 - 5.4), mz - GD / 2, mz - GD / 2 + 1.4]);
+  for (const [tx, tz, k] of [[-26, -7, .8], [-20, 6, .72], [26, -7, .78], [20, 6, .7], [-11, 7, .66], [11, -7, .68]]) palm(tx, mz + tz, k);
+  // مظلة جلسة (عريش)
+  const hx = -21, hz = mz - 1; for (const ex of [-1, 1]) for (const ez2 of [-1, 1]) { scyl(hut, 0.13, 0.15, 2.9, hx + ex * 2.2, 1.6, hz + ez2 * 2.2, 8); posts.push([hx + ex * 2.2, hz + ez2 * 2.2, 0.2]); }
+  sgeo(roofM, new THREE.ConeGeometry(4.1, 1.7, 4), hx, 3.9, hz, Math.PI / 4); sbox(colorMat(0xd9d2c2, 0.8), 5, 0.1, 5, hx, 0.22, hz);
+  sgeo(hut, new THREE.CylinderGeometry(0.75, 0.75, 0.08, 14), hx, 0.95, hz); scyl(hut, 0.1, 0.16, 0.7, hx, 0.58, hz, 8); posts.push([hx, hz, 0.85]);
+  for (const ex of [-1, 1]) { sbox(wood, 0.45, 0.1, 2.2, hx + ex * 1.5, 0.66, hz); for (const q of [-1, 1]) sbox(steel, 0.4, 0.42, 0.08, hx + ex * 1.5, 0.44, hz + q * 0.9); blocks.push([hx + ex * 1.5 - 0.3, hx + ex * 1.5 + 0.3, hz - 1.1, hz + 1.1]); }
+  // ألعاب أطفال: مراجيح وزحليقة ودوّامة
+  const red = colorMat(0xd8332f, 0.5), blue = colorMat(0x2f6fd8, 0.5), yel = colorMat(0xf2c230, 0.5), sand = colorMat(0xe3cf9a, 1), px0 = 21, pz0 = mz;
+  sbox(sand, 11, 0.04, 15, px0, 0.19, pz0);
+  const sw = pz0 - 4.5; for (const ex of [-1, 1]) { sbox(red, 0.12, 2.9, 0.12, px0 + ex * 2.2, 1.6, sw - 0.5, 0, 0.18); sbox(red, 0.12, 2.9, 0.12, px0 + ex * 2.2, 1.6, sw + 0.5, 0, -0.18); posts.push([px0 + ex * 2.2, sw, 0.5]); }
+  sbox(red, 4.6, 0.12, 0.12, px0, 3.0, sw); for (const ex of [-1, 1]) { for (const c2 of [-0.25, 0.25]) sbox(steel, 0.03, 2.1, 0.03, px0 + ex * 0.95 + c2, 1.95, sw); sbox(blue, 0.62, 0.06, 0.3, px0 + ex * 0.95, 0.9, sw); }
+  const sl = pz0 + 3.6; for (const ex of [-1, 1]) for (const e3 of [-1, 1]) scyl(blue, 0.07, 0.07, 2.1, px0 - 2.6 + ex * 0.55, 1.2, sl + e3 * 0.55, 8); sbox(blue, 1.3, 0.1, 1.3, px0 - 2.6, 2.25, sl); posts.push([px0 - 2.6, sl, 0.9]);
+  sbox(yel, 4.2, 0.08, 0.95, px0 - 0.1, 1.2, sl, 0, 0, -0.52); for (const e3 of [-1, 1]) sbox(red, 4.2, 0.24, 0.06, px0 - 0.1, 1.3, sl + e3 * 0.5, 0, 0, -0.52); blocks.push([px0 - 2.1, px0 + 1.8, sl - 0.6, sl + 0.6]);
+  for (let i = 0; i < 5; i++) sbox(steel, 0.05, 0.05, 1.0, px0 - 3.35 - i * 0.0, 0.5 + i * 0.38, sl);
+  const mg = [px0 + 2.6, pz0 + 0.2]; sgeo(yel, new THREE.CylinderGeometry(1.3, 1.3, 0.1, 16), mg[0], 0.5, mg[1]); scyl(steel, 0.08, 0.08, 1.2, mg[0], 0.8, mg[1], 8); for (let i = 0; i < 4; i++) sbox(i % 2 ? red : blue, 2.5, 0.06, 0.06, mg[0], 1.25, mg[1], i * Math.PI / 4); posts.push([mg[0], mg[1], 1.35]);
+  for (const [bx2, bz2] of [[-3, mz - 2.1], [3, mz + 2.1], [-9, mz + 2.1], [9, mz - 2.1]]) { sbox(wood, 2.2, 0.1, 0.5, bx2, 0.62, bz2); sbox(wood, 2.2, 0.5, 0.08, bx2, 0.92, bz2 + (bz2 > mz ? 0.26 : -0.26)); for (const q of [-1, 1]) sbox(steel, 0.08, 0.42, 0.45, bx2 + q * 0.9, 0.4, bz2); blocks.push([bx2 - 1.1, bx2 + 1.1, bz2 - 0.3, bz2 + 0.3]); }
   // لوحة اسم الساحة
   const st = canvasTex(1024, 256, (g, W, H) => { g.fillStyle = '#123c46'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffc821'; g.lineWidth = 10; g.strokeRect(12, 12, W - 24, H - 24); g.fillStyle = '#ffc821'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 130px Cairo, sans-serif'; g.fillText('ساحة القرية', W / 2, H / 2 + 6); });
   for (const sx of [-1, 1]) { scyl(steel, 0.1, 0.12, 4.4, sx * 3.6, 2.2, PZ1 - 1.2, 8); posts.push([sx * 3.6, PZ1 - 1.2, 0.16]); }
@@ -975,11 +995,11 @@ function buildAdBoardLot() {
   sbox(steel, 0.2, H + 0.3, W + 0.3, FRONT_X - 0.4, 4.2, z);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), signMat(adBoardTex)); m.rotation.y = -Math.PI / 2; m.position.set(FRONT_X - 0.56, 4.2, z); scene.add(m);
   // شاشة فيديو معلقة فوق نص الشارع: أبو خالد يتكلم عن الخدمات (وجهين)
-  const SW2 = 8.4, SH2 = SW2 * 9 / 16, gz = z + 6, gy = 5.6 + SH2 / 2, dark2 = colorMat(0x111214, 0.4);
+  const SW2 = ROAD_HALF + 0.35, SH2 = SW2 * 9 / 16, gz = z + 6, gy = 5.6 + SH2 / 2, dark2 = colorMat(0x111214, 0.4);
   for (const s of [-1, 1]) { scyl(steel, 0.2, 0.24, 5.6 + SH2 + 0.3, s * (ROAD_HALF + 0.7), (5.6 + SH2 + 0.3) / 2, gz, 12); posts.push([s * (ROAD_HALF + 0.7), gz, 0.3]); }
   sbox(steel, (ROAD_HALF + 0.7) * 2, 0.28, 0.28, 0, 5.45, gz); sbox(steel, (ROAD_HALF + 0.7) * 2, 0.28, 0.28, 0, 5.75 + SH2, gz);
-  sbox(dark2, SW2 + 0.3, SH2 + 0.3, 0.22, 0, gy, gz);
-  for (const f of [1, -1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW2, SH2), new THREE.MeshBasicMaterial({ map: tvTexture() })); scr.rotation.y = f > 0 ? 0 : Math.PI; scr.position.set(0, gy, gz + f * 0.13); scene.add(scr); }
+  sbox(dark2, SW2 * 2 + 0.5, SH2 + 0.3, 0.22, 0, gy, gz);            // شاشتين جنب بعض تملي عرض الجسر
+  for (const cx2 of [-1, 1]) for (const f of [1, -1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(SW2, SH2), new THREE.MeshBasicMaterial({ map: tvTexture() })); scr.rotation.y = f > 0 ? 0 : Math.PI; scr.position.set(cx2 * (SW2 / 2 + 0.05), gy, gz + f * 0.13); scene.add(scr); }
   places.push({ side: 1, z, name: 'لوحة الإعلانات' });
 }
 
@@ -1642,7 +1662,7 @@ function menuShow(name) {
   });
   if (m === 'work') { const bt = document.createElement('button'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = 'لوحة الإعلانات'; b.textContent = 'افتح'; bt.appendChild(a); bt.appendChild(b); bt.addEventListener('click', () => { state.panel = true; adsEl.style.display = 'flex'; }); ops.appendChild(bt);
     const b2 = document.createElement('button'), a2 = document.createElement('span'), c2 = document.createElement('b'); a2.textContent = 'فيديو خدماتنا'; c2.textContent = 'شغّل'; b2.appendChild(a2); b2.appendChild(c2); b2.addEventListener('click', () => vidOpen('ads5.mp4')); ops.appendChild(b2);
-    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village3.mp4')); ops.appendChild(b3); }
+    const b3 = document.createElement('button'), a3 = document.createElement('span'), c3 = document.createElement('b'); a3.textContent = 'فيديو القرية'; c3.textContent = 'شغّل'; b3.appendChild(a3); b3.appendChild(c3); b3.addEventListener('click', () => vidOpen('village4.mp4')); ops.appendChild(b3); }
   if (m !== 'work') {                                   // شغل في المحل + توصيل طلب
     const wage = Math.max(2, Math.min(12, Math.round(m.reduce((a, it) => a + it[1], 0) / m.length / 3)));
     for (const [t, pay, fn] of [['وصّل طلب', 0, () => startDelivery(name)]]) {
