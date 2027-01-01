@@ -980,12 +980,15 @@ function drawAdBoard(g, Wc, Hc) {
 let tvTexC = null;
 function tvTexture() {            // فيديو الخدمات (بدون صوت) على شاشة المكتب وشاشة الشارع
   if (tvTexC) return tvTexC;
-  tvVid = document.createElement('video'); tvVid.src = 'ads5.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true;
+  tvVid = document.createElement('video'); tvVid.src = 'ads5.mp4'; tvVid.muted = true; tvVid.loop = true; tvVid.preload = 'none'; tvVid.setAttribute('playsinline', ''); tvVid.playsInline = true; tvVid.setAttribute('muted', ''); tvVid.setAttribute('webkit-playsinline', ''); tvVid.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1'; document.body.appendChild(tvVid);
   tvTexC = new THREE.VideoTexture(tvVid); tvTexC.encoding = THREE.sRGBEncoding; return tvTexC;
 }
 let tvOn = false;
+let tvWant = false;
+for (const ev of ['touchend', 'pointerup', 'click']) document.addEventListener(ev, () => { if (tvVid && tvWant && tvVid.paused) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => {}); } }, { passive: true, capture: true });   // الآيفون أحياناً ما يشغل الفيديو إلا من لمسة
 function tvTick() {               // الفيديو يشتغل بس لما اللاعب قريب من الشاشة
   if (!tvVid) return; const want = !state.panel && (voice.room === OFFICE_NAME || !voice.room);
+  tvWant = want; if (want && tvOn && tvVid.paused) tvOn = false;          // وقف لحاله (توفير طاقة / رجوع من الخلفية): نشغله من جديد
   if (want === tvOn) return; tvOn = want; if (want) { const pr = tvVid.play(); if (pr && pr.catch) pr.catch(() => { tvOn = false; }); } else tvVid.pause();
 }
 function buildAdBoardLot() {
