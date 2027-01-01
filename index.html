@@ -486,7 +486,7 @@ function camFree(x, z) {
 }
 function carCircles(v, x, z, th) {
   const fx = -Math.sin(th), fz = -Math.cos(th), k = v.half - 0.95;
-  return [x + fx * k, z + fz * k, x - fx * k, z - fz * k];
+  return [x + fx * k, z + fz * k, x - fx * k, z - fz * k, x, z];          // قدام، ورا، ونص السيارة
 }
 function insideAnyCar(x, z, pad) {            // مستطيل السيارة كامل (عشان أبو خالد ما يدخل في جنبها)
   for (const v of vehicles) {
@@ -509,8 +509,8 @@ function carBlock(v, x, z, th) {                 // السيارة اللي تص
     if (o === v) continue;
     if (Math.abs(o.z - z) > 8 || Math.abs(o.x - x) > 8) continue;
     const d = carCircles(o, o.x, o.z, o.th);
-    for (let i = 0; i < 4; i += 2) for (let k = 0; k < 4; k += 2)
-      if ((c[i] - d[k]) ** 2 + (c[i + 1] - d[k + 1]) ** 2 < 3.7) return o;
+    for (let i = 0; i < 6; i += 2) for (let k = 0; k < 6; k += 2)
+      if ((c[i] - d[k]) ** 2 + (c[i + 1] - d[k + 1]) ** 2 < 4.1) return o;
   }
   return null;
 }
@@ -1860,8 +1860,8 @@ function netFree(v) { if (v.kind === 'remote') { v.kind = 'parked'; v.speed = 0;
 function netRole(id, o, role, car) {
   const old = o.role === 1 ? vehicles[o.car] : null; if (old && (role !== 1 || car !== o.car) && old.drv === id) netFree(old);
   o.role = role; o.car = car;
-  if (role === 1 && netCarOk(car)) { const v = vehicles[car]; if (v.kind !== 'remote') { v.kind = 'remote'; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; } v.drv = id; const nw = performance.now(), st = o.st == null ? nw : o.st; if (!v.buf || v.bufD !== id) { v.buf = []; v.bufD = id; v.off = nw - st; }
-    v.off = Math.min(v.off + 0.4, nw - st); const lb = v.buf[v.buf.length - 1]; if (!lb || st > lb.t) { let a = o.tth; if (lb) a = lb.th + Math.atan2(Math.sin(a - lb.th), Math.cos(a - lb.th)); v.buf.push({ t: st, x: o.tx, z: o.tz, th: a }); if (v.buf.length > 16) v.buf.shift(); }
+  if (role === 1 && netCarOk(car)) { const v = vehicles[car]; if (v.kind !== 'remote') { v.kind = 'remote'; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; } v.drv = id; const nw = performance.now(), st = o.st == null ? nw : o.st; if (!v.buf || v.bufD !== id) { v.buf = []; v.bufD = id; v.off = nw - st; v.jit = 0; v.dl = null; }
+    v.off = Math.min(v.off + 0.4, nw - st); v.jit = Math.max(nw - st - v.off, (v.jit || 0) * 0.985); const lb = v.buf[v.buf.length - 1]; if (!lb || st > lb.t) { let a = o.tth; if (lb) a = lb.th + Math.atan2(Math.sin(a - lb.th), Math.cos(a - lb.th)); v.buf.push({ t: st, x: o.tx, z: o.tz, th: a }); if (v.buf.length > 30) v.buf.shift(); }
     v.nt = nw; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; }
   o.man.visible = role === 0; o.lab.position.y = role === 2 ? 2.62 : role === 1 ? 2.2 : 2.25;
 }
@@ -1929,7 +1929,8 @@ function netTick(dt) {
 function netCars(dt) {                                          // تحريك السيارات اللي يسوقها لاعبين ثانيين + تصحيح سيارات الشارع
   const now = performance.now(), k = Math.min(1, dt * 9);
   for (const v of vehicles) {
-    if (v.kind === 'remote') { if (now - v.nt > 3500 || !net.others[v.drv]) { netFree(v); continue; } const B = v.buf; if (B && B.length) { const rt = now - v.off - 320; let i = B.length - 1; while (i > 0 && B[i - 1].t > rt) i--; const b = B[i], a = B[i - 1] || b; let q = b.t > a.t ? (rt - a.t) / (b.t - a.t) : 1; q = Math.max(0, Math.min(1 + 250 / Math.max(60, b.t - a.t), q));      // يعرض السيارة متأخرة ثلث ثانية ويمشيها بين الأماكن بوقتها الصحيح
+    if (v.kind === 'remote') { if (now - v.nt > 3500 || !net.others[v.drv]) { netFree(v); continue; } const B = v.buf; if (B && B.length) { const want = Math.max(260, Math.min(1100, (v.jit || 0) * 1.15 + 140)); v.dl = v.dl == null ? 320 : v.dl + (want - v.dl) * Math.min(1, dt * (want > v.dl ? 4 : 0.4)); const rt = now - v.off - v.dl;          // النت يوصل دفعات؟ نأخر العرض أكثر عشان الحركة ما توقف وتنط
+         let i = B.length - 1; while (i > 0 && B[i - 1].t > rt) i--; const b = B[i], a = B[i - 1] || b; let q = b.t > a.t ? (rt - a.t) / (b.t - a.t) : 1; q = Math.max(0, Math.min(1 + 250 / Math.max(60, b.t - a.t), q));      // يعرض السيارة متأخرة ثلث ثانية ويمشيها بين الأماكن بوقتها الصحيح
         const tx = a.x + (b.x - a.x) * q, tz = a.z + (b.z - a.z) * q, tt = a.th + (b.th - a.th) * q, px = v.x, pz = v.z; if (Math.hypot(tx - v.x, tz - v.z) > 12) { v.x = tx; v.z = tz; v.th = tt; } else { const kk = Math.min(1, dt * 14); v.x += (tx - v.x) * kk; v.z += (tz - v.z) * kk; v.th += (tt - v.th) * kk; }
         const sp = Math.hypot(v.x - px, v.z - pz) / Math.max(dt, 0.001); v.speed += (sp - v.speed) * Math.min(1, dt * 5); } }
     else if (v.kind === 'traffic' && v.sT != null && now - v.sTt < 2500) { const el = (now - net.trfOff - v.sSt - (state.ride ? 400 : 0)) / 1000; let d = v.sT + v.sSp * Math.max(-0.6, Math.min(1.2, el)) - v.s; d = ((d % pathLen) + pathLen * 1.5) % pathLen - pathLen / 2; v.s += Math.abs(d) > 30 ? d : d * Math.min(1, dt * 5); }
