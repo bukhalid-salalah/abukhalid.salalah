@@ -1982,7 +1982,14 @@ for (const ev of ['keydown', 'keyup', 'keypress']) chatIn.addEventListener(ev, e
 if (NET_ON) { const cb = document.createElement('button'); cb.id = 'chatBtn'; cb.textContent = 'شات'; document.body.appendChild(cb); cb.addEventListener('click', () => chatShow(chatBar.style.display !== 'flex')); }
 // اضغط على عداد الموجودين: يقول لك من وين داخل ووين السيرفر (لمعرفة سبب التأخير)
 { const nw = document.getElementById('nowOn'); if (nw) { nw.style.pointerEvents = 'auto'; nw.addEventListener('click', async () => { if (!net.srv) { toast('أنت على اتصال احتياطي، مو السيرفر الخاص', true); return; } const base = NET_SRV.replace('wss://', 'https://').replace(/\/ws$/, '');
-  try { const a = await (await fetch(base + '/me', { cache: 'no-store' })).json(), b = await (await fetch(base + '/where', { cache: 'no-store' })).json(); toast('دخولك: ' + a.colo + ' (' + a.country + ') · السيرفر: ' + b.room + ' · ' + Math.round(net.ping || 0) + 'ms'); } catch (e) { toast('ما قدرت أقيس الحين', true); } }); } }
+  housePn.innerHTML = ''; const add = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; housePn.appendChild(e); return e; }; add('h3', 'فحص سرعة الاتصال'); const st = add('p', 'أقيس... استنى 20 ثانية'); add('button', 'سكّر', 'x').addEventListener('click', () => houseShow(false)); houseShow(true);
+  const names = { '': 'الحالي', me: 'الشرق الأوسط', eeur: 'شرق أوروبا', weur: 'غرب أوروبا', apac: 'آسيا', afr: 'أفريقيا' }, out = [];
+  const probe = r => new Promise(res => { let best = 1e9, ws; const done = () => { try { ws.close(); } catch (e) {} res(best); }; try { ws = new WebSocket(NET_SRV + '?id=t' + Math.random().toString(36).slice(2, 9) + (r ? '&r=' + r : '')); } catch (e) { return res(best); }
+    const to = setTimeout(done, 6000); ws.onmessage = ev => { try { const m = JSON.parse(ev.data); if (m[0] === 'q') best = Math.min(best, performance.now() - m[1]); } catch (e) {} }; ws.onerror = () => { clearTimeout(to); done(); };
+    ws.onopen = () => { for (let k = 0; k < 7; k++) setTimeout(() => { try { ws.send(JSON.stringify(['q', performance.now()])); } catch (e) {} }, 200 + k * 180); setTimeout(() => { clearTimeout(to); done(); }, 2400); }; });
+  try { const me = await (await fetch(base + '/me', { cache: 'no-store' })).json(); out.push('دخولك للشبكة: ' + me.colo + ' (' + me.country + ')');
+    for (const r of ['', 'me', 'eeur', 'weur', 'apac', 'afr']) { let city = '?'; try { city = (await (await fetch(base + '/where' + (r ? '?r=' + r : ''), { cache: 'no-store' })).json()).room; } catch (e) {} const ms = await probe(r); out.push(names[r] + ' (' + city + '): ' + (ms < 1e8 ? Math.round(ms) + 'ms' : 'ما رد')); st.textContent = out.join(' ـ '); st.style.whiteSpace = 'pre-line'; st.textContent = out.join('\n'); }
+    out.push('تم. صوّر الشاشة وارسلها.'); st.textContent = out.join('\n'); } catch (e) { st.textContent = 'ما قدرت أقيس الحين'; } }); } }
 function netConnect() {
   if (!NET_ON || !net.me || net.ws) return;
   const url = NET_URLS[net.bi % NET_URLS.length], srv = url === NET_SRV || (location.hostname === 'localhost' && !!new URLSearchParams(location.search).get('srv'));
@@ -1991,7 +1998,7 @@ function netConnect() {
   if (srv) { const giveUp = setTimeout(() => { if (net.ws === ws && !net.up) { try { ws.close(); } catch (e) {} } }, 6000);
     ws.onopen = () => { clearTimeout(giveUp); net.up = true; net.last = ''; net.ping = 0; netCount(); netSend(JSON.stringify(['o', 'hi', hs.key, net.me ? net.me.name : 'لاعب'])); };
     ws.onmessage = (ev) => { if (typeof ev.data !== 'string' || ev.data.length > 3000) return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!Array.isArray(m)) return;
-      if (m[0] === 'q') { const d = performance.now() - m[1]; if (d >= 0 && d < 5000) { net.ping = net.ping ? net.ping * 0.6 + d * 0.4 : d; netCount(); } } else if (m[0] === 'o') houseMsg(m); else if (m[0] === 'g') giveMsg(m); else if (m[0] === 'x' && typeof m[1] === 'string') netDispatch(m[1], m[2]); }; }
+      if (m[0] === 'q') { const d = performance.now() - m[1]; if (d >= 0 && d < 5000) { net.pmin = Math.min(net.pmin || 1e9, d); if (!net.ping) { net.ping = d; netCount(); } } } else if (m[0] === 'o') houseMsg(m); else if (m[0] === 'g') giveMsg(m); else if (m[0] === 'x' && typeof m[1] === 'string') netDispatch(m[1], m[2]); }; }
   else ws.onopen = () => { const will = _te.encode('{"bye":1}'), wl = new Uint8Array([will.length >> 8, will.length & 255]);
     ws.send(mqPack(0x10, [mqStr('MQTT'), new Uint8Array([4, 0x06, 0, 30]), mqStr('akv' + net.id), mqStr(NET_TOPIC + net.id), wl, will])); };
   if (!srv) ws.onmessage = (ev) => { const d = new Uint8Array(ev.data), b = new Uint8Array(net.buf.length + d.length); b.set(net.buf); b.set(d, net.buf.length); net.buf = b; netParse(); };
@@ -2092,7 +2099,7 @@ function netTick(dt) {
     if (now - net.sendT > (state.car ? 100 : 160) && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; net.lastT = now; net.last = s; m.push(Math.round(now), Math.round(netHost() === net.id ? now : (net.trfHt || 0))); netPub(m); }
     if (state.car && now - (net.carT || 0) > 4000) { net.carT = now; netCarPub(state.car); }
     if (netHost() === net.id && Object.keys(net.others).length && now - (net.trfT || 0) > 200) { net.trfT = now; const a = [Math.round(now)]; for (const q of vehicles) if (q.kind === 'traffic') a.push(+q.s.toFixed(1), +q.speed.toFixed(1)); netPubTo(NET_TRF + net.id, a, false); }
-    if (now - net.pingT > (net.srv ? 8000 : 20000)) { net.pingT = now; netSend(net.srv ? JSON.stringify(['q', Math.round(now)]) : new Uint8Array([0xC0, 0])); }
+    if (now - net.pingT > (net.srv ? 8000 : 20000)) { net.pingT = now; if (net.srv) { net.pmin = 1e9; for (const k of [0, 150, 300]) setTimeout(() => netSend(JSON.stringify(['q', Math.round(performance.now())])), k); setTimeout(() => { if (net.pmin < 5000) { net.ping = net.pmin; netCount(); } }, 1500); } else netSend(new Uint8Array([0xC0, 0])); }
   }
   for (const id in net.others) { const o = net.others[id]; if (now - o.t > 9000) { netDrop(id); continue; }
     const k = Math.min(1, dt * 9), px = o.x, pz = o.z; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.y += (o.ty - o.y) * k; let d = o.tth - o.th; d = Math.atan2(Math.sin(d), Math.cos(d)); o.th += d * k;
