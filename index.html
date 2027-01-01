@@ -1980,6 +1980,9 @@ function chatShow(on) { chatBar.style.display = on ? 'flex' : 'none'; if (on) { 
 chatBar.querySelector('.s').addEventListener('click', chatSend); chatBar.querySelector('.x').addEventListener('click', () => chatShow(false));
 for (const ev of ['keydown', 'keyup', 'keypress']) chatIn.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') chatSend(); if (ev === 'keydown' && e.key === 'Escape') chatShow(false); });
 if (NET_ON) { const cb = document.createElement('button'); cb.id = 'chatBtn'; cb.textContent = 'شات'; document.body.appendChild(cb); cb.addEventListener('click', () => chatShow(chatBar.style.display !== 'flex')); }
+// اضغط على عداد الموجودين: يقول لك من وين داخل ووين السيرفر (لمعرفة سبب التأخير)
+{ const nw = document.getElementById('nowOn'); if (nw) { nw.style.pointerEvents = 'auto'; nw.addEventListener('click', async () => { if (!net.srv) { toast('أنت على اتصال احتياطي، مو السيرفر الخاص', true); return; } const base = NET_SRV.replace('wss://', 'https://').replace(/\/ws$/, '');
+  try { const a = await (await fetch(base + '/me', { cache: 'no-store' })).json(), b = await (await fetch(base + '/where', { cache: 'no-store' })).json(); toast('دخولك: ' + a.colo + ' (' + a.country + ') · السيرفر: ' + b.room + ' · ' + Math.round(net.ping || 0) + 'ms'); } catch (e) { toast('ما قدرت أقيس الحين', true); } }); } }
 function netConnect() {
   if (!NET_ON || !net.me || net.ws) return;
   const url = NET_URLS[net.bi % NET_URLS.length], srv = url === NET_SRV || (location.hostname === 'localhost' && !!new URLSearchParams(location.search).get('srv'));

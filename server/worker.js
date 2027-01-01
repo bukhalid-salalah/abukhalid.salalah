@@ -87,6 +87,7 @@ export class Room extends DurableObject {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/me') return new Response(JSON.stringify({ colo: (req.cf && req.cf.colo) || '?', country: (req.cf && req.cf.country) || '?' }), { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });      // من أي مدينة داخل اللاعب على الشبكة
     if (url.pathname !== '/ws' && url.pathname !== '/where') return new Response('abukhalid game server');
     if (url.pathname === '/ws' && !OK_ORIGIN(req.headers.get('Origin'))) return new Response('no', { status: 403 });
     return env.ROOM.get(env.ROOM.idFromName('village-1'), { locationHint: 'me' }).fetch(req);
