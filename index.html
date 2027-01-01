@@ -1722,7 +1722,7 @@ function say(k, text, me, token) {
     if (voice.token !== token) return done();
     talkEl.textContent = text; talkEl.className = me ? 'me' : ''; talkEl.style.display = 'block';
     let fin = false; const end = () => { if (fin) return; fin = true; voice.playing = false; if (voice.token === token) voice.timer = setTimeout(done, 350); else done(); };
-    const el = voice.el; if (!el || !voice.ok) { voice.timer = setTimeout(end, 2600); return; }      // بدون صوت: الكلام مكتوب بس
+    const el = voice.el; if (!k || !el || !voice.ok) { voice.timer = setTimeout(end, k ? 2600 : 2000); return; }      // بدون صوت: الكلام مكتوب بس
     el.onended = end; el.onerror = end; el.muted = MUTE; el.volume = 1; el.src = (k.indexOf('/') > 0 ? k : 'v_' + k) + '.mp3'; voice.playing = true;
     const pr = el.play(); if (pr && pr.catch) pr.catch(() => { voice.timer = setTimeout(end, 2600); });
     voice.timer = setTimeout(end, 9000);
@@ -1768,6 +1768,7 @@ const MENU = {
   'قرطاسية': [['دفتر', 1], ['أقلام', 2], ['شنطة مدرسة', 9]],
 };
 const WORK = [];     // شغل أبو خالد في مكتبه: الاسم، الأجر، الوقت
+const ORDER_N = { o_amer: 'حاضر، الحين يجهز لك.', o_musallam: 'تفضل، بالعافية عليك.', o_faisal: 'أبشر، الحين نضبطك.' };   // لاعب غير أبو خالد: الرد مكتوب بدون اسم (التسجيل الصوتي فيه اسم أبو خالد)
 const ORDER_R = { cafe: ['o_kumar', 'حاضر أرباب، الحين يجهز.'], grocery: ['o_kumar', 'حاضر أرباب، الحين يجهز.'], food: ['o_amer', 'حاضر أبو خالد، الحين يجهز لك.'], service: ['o_amer', 'حاضر أبو خالد، الحين يجهز لك.'],
   market: ['o_musallam', 'تفضل أبو خالد، بالعافية عليك.'], office: ['o_musallam', 'تفضل أبو خالد، بالعافية عليك.'], barber: ['o_faisal', 'أبشر أبو خالد، الحين نضبطك.'] };
 const game = { money: 10, bag: {}, food: 0.8 };
@@ -1779,10 +1780,10 @@ const isFood = name => { const sh = SHOPS.find(q => name.indexOf(q.n) === 0 || q
 function drawWallet() { const pc = Math.round(game.food * 100); walletEl.innerHTML = 'الفلوس: ' + (game.money >= 10000 ? game.money.toLocaleString('en-US') : game.money) + ' ريال<small class="' + (pc < 20 ? 'low' : '') + '">الشبع <i><u style="width:' + pc + '%"></u></i> ' + pc + '٪</small>'; }
 function tickFood(dt) {
   if (state.panel) return; game.food = Math.max(0, game.food - dt / FULL_SECS); const pc = Math.round(game.food * 100);
-  if (pc !== foodPc) { const was = foodPc; foodPc = pc; drawWallet(); if (pc === 20 && was > 20) toast('أبو خالد بدأ يجوع، كل من أي مطعم', true); if (pc === 0 && was > 0) toast('أبو خالد جوعان مرة! ما يقدر يشتغل ويمشي ببطء', true); }
+  if (pc !== foodPc) { const was = foodPc; foodPc = pc; drawWallet(); if (pc === 20 && was > 20) toast(notAK() ? 'بدأت تجوع، كل من أي مطعم' : 'أبو خالد بدأ يجوع، كل من أي مطعم', true); if (pc === 0 && was > 0) toast(notAK() ? 'أنت جوعان مرة! ما تقدر تشتغل وتمشي ببطء' : 'أبو خالد جوعان مرة! ما يقدر يشتغل ويمشي ببطء', true); }
   if ((foodSave += dt) > 15) { foodSave = 0; try { localStorage.setItem('akGame', JSON.stringify(game)); } catch (e) {} }
 }
-function hungryBlock() { if (!starving() || game.money < 2) return false; toast('أبو خالد جوعان، كل أول من مطعم أو بقالة', true); return true; }
+function hungryBlock() { if (!starving() || game.money < 2) return false; toast(notAK() ? 'أنت جوعان، كل أول من مطعم أو بقالة' : 'أبو خالد جوعان، كل أول من مطعم أو بقالة', true); return true; }
 function saveGame() { drawWallet(); try { localStorage.setItem('akGame', JSON.stringify(game)); } catch (e) {} }
 saveGame();
 let toastT = 0;
@@ -1816,7 +1817,7 @@ function menuShow(name) {
 function doWork(it) {
   if (hungryBlock()) return;
   talkStop(); const token = voice.token = (voice.token || 0) + 1; menuBusy(true);
-  talkEl.textContent = 'أبو خالد يشتغل: ' + it[0] + ' ...'; talkEl.className = 'me'; talkEl.style.display = 'block';
+  talkEl.textContent = (notAK() ? 'تشتغل: ' : 'أبو خالد يشتغل: ') + it[0] + ' ...'; talkEl.className = 'me'; talkEl.style.display = 'block';
   voice.timer = setTimeout(() => { if (voice.token !== token) return; talkEl.style.display = 'none'; game.money += it[1]; saveGame(); toast('خلصت الشغل، حصلت ' + it[1] + ' ريال'); dayTick('work'); menuBusy(false); }, it[2]);
 }
 /* ---------- الشغل برّا: توصيل طلبات وتاكسي ---------- */
@@ -2147,7 +2148,7 @@ function buy(name, it) {
   const r = ORDER_R[kind] || ORDER_R.market;
   const vi = VO_I.indexOf(it[0]), vp = (VO_P[r[0]] || []).indexOf(it[0] + '|' + it[1]);                    // لو ما فيه تسجيل للغرض: الكلام العام القديم
   const ask = vi >= 0 ? say('vo/i' + vi, 'أبغى ' + it[0] + '.', true, token) : say('a_order', 'أبغى هذا لو سمحت.', true, token);
-  ask.then(() => vp >= 0 ? say('vo/' + r[0].slice(2) + '_' + vp, it[0] + '، ' + (VO_W[it[1]] || 'بـ ' + it[1] + ' ريال') + '.', false, token).then(() => say('vo/tamm', 'تم.', true, token)) : say(r[0], r[1], false, token)).then(() => { if (voice.token === token) { talkEl.style.display = 'none'; menuBusy(false); } });
+  ask.then(() => vp >= 0 ? say('vo/' + r[0].slice(2) + '_' + vp, it[0] + '، ' + (VO_W[it[1]] || 'بـ ' + it[1] + ' ريال') + '.', false, token).then(() => say('vo/tamm', 'تم.', true, token)) : notAK() && ORDER_N[r[0]] ? say(null, ORDER_N[r[0]], false, token) : say(r[0], r[1], false, token)).then(() => { if (voice.token === token) { talkEl.style.display = 'none'; menuBusy(false); } });
 }
 window.__shop = { game, buy, doWork, menuFor };
 function talkUpdate(room) {
