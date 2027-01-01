@@ -114,6 +114,7 @@
   #place { top: 8px; left: 8px; font-size: 11px; padding: 3px 9px; border-radius: 9px; max-width: 44vw; }
   #wallet { top: 8px; right: 8px; font-size: 12px; padding: 3px 9px; border-radius: 9px; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
   #wallet small { margin: 0 !important; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; }
+  #chatLog { top: 172px; left: 8px; }
   #mini, body.driving #mini { top: 68px; left: 8px; width: 96px; height: 96px; }
   #mapBtn, #jobBtn { position: fixed; z-index: 5; right: 8px; left: auto; top: 42%; padding: 4px 10px; border-radius: 10px; border: 2px solid #ffd84a; background: rgba(20,24,32,.8); color: #ffd84a; font: 800 12px Cairo, sans-serif; touch-action: manipulation; }
   #jobBtn { top: calc(42% + 36px); border-color: #52e08a; color: #52e08a; } #jobBtn.on { background: #0f5a3c; color: #fff; }
@@ -130,6 +131,14 @@
   #me .looks button.on { border-color: #ffd84a; background: #26707f; } #me .looks canvas { width: 100%; height: auto; display: block; }
   #me .go { width: 100%; border: 0; border-radius: 12px; background: #ffd84a; color: #1b1b1b; font: 900 16px Cairo, sans-serif; padding: 9px; }
   #me .setup { margin: 0 0 10px; font-size: 12px; } #me textarea { width: 100%; box-sizing: border-box; margin-top: 6px; direction: ltr; font: 12px monospace; border-radius: 8px; }
+  #chatBtn { position: fixed; z-index: 5; right: 8px; top: calc(42% + 108px); padding: 4px 10px; border-radius: 10px; border: 2px solid #ff9ad5; background: rgba(20,24,32,.8); color: #ff9ad5; font: 800 12px Cairo, sans-serif; touch-action: manipulation; } body.inshop #chatBtn { display: none; }
+  #chatBtn.new { background: #ff9ad5; color: #1b1b1b; }
+  #chatLog { position: fixed; z-index: 5; left: 12px; top: 222px; width: min(62vw, 300px); pointer-events: none; direction: rtl; } body.inshop #chatLog { display: none; }
+  #chatLog div { margin-bottom: 4px; padding: 3px 9px; border-radius: 10px; background: rgba(20,24,32,.78); color: #fff; font: 700 13px/1.5 Cairo, sans-serif; width: fit-content; max-width: 100%; margin-right: auto; box-sizing: border-box; overflow-wrap: anywhere; transition: opacity .6s; }
+  #chatLog div b { color: #ffd84a; } #chatLog div.me b { color: #8fd0ff; } #chatLog div.old { opacity: 0; }
+  #chatBar { position: fixed; z-index: 13; top: 0; left: 0; right: 0; display: none; gap: 6px; padding: 8px; background: rgba(18,60,70,.97); direction: rtl; box-sizing: border-box; }
+  #chatBar input { flex: 1; min-width: 0; border: 0; border-radius: 10px; padding: 8px 10px; font: 700 16px Cairo, sans-serif; direction: rtl; }
+  #chatBar button { border: 0; border-radius: 10px; padding: 0 14px; font: 800 14px Cairo, sans-serif; background: #ffd84a; color: #1b1b1b; } #chatBar .x { background: #5a6570; color: #fff; }
   #meBtn2 { position: fixed; z-index: 5; right: 8px; top: calc(42% + 72px); padding: 4px 10px; border-radius: 10px; border: 2px solid #8fd0ff; background: rgba(20,24,32,.8); color: #8fd0ff; font: 800 12px Cairo, sans-serif; touch-action: manipulation; } body.inshop #meBtn2 { display: none; }
   #meBtn { display: inline-block; margin: 8px 0 0 8px; cursor: pointer; font: 700 12px Cairo, sans-serif; color: #1b1b1b; background: #ffd84a; padding: 4px 12px; border-radius: 10px; } #netInfo { margin-top: 8px; color: #9fe6b8; font: 700 12px Cairo, sans-serif; text-align: center; }
 </style>
@@ -155,7 +164,7 @@
 <div id="toast"></div> 
 <div id="job"></div>
 <button id="mapBtn">الخارطة</button><canvas id="mini" width="232" height="232"></canvas>
-<button id="jobBtn">المهام</button>
+<button id="jobBtn">المهام</button><div id="chatLog"></div><div id="chatBar"><input maxlength="60" enterkeyhint="send" placeholder="اكتب رسالتك للكل..."><button class="s">ارسل</button><button class="x">سكّر</button></div>
 <div id="map"><div class="pn"><button class="x">سكّر</button><h3>خارطة قرية أبو خالد</h3><div class="st"></div><div class="lg"><i style="background:#ffd84a"></i>أنت<i style="background:#52e08a"></i>زبون تاكسي<i style="background:#ff5a4a"></i>وين توصّل<i style="background:#c05cff"></i>عجلة الحظ<i style="background:#5ab4ff"></i>لاعبين</div></div></div>
 <div id="fuel" class="hud"></div>
 <button id="fuelBtn"></button>
@@ -1818,7 +1827,7 @@ const AKN = 'أبو خالد', isAkName = (n) => /بو?خا?لد/.test(String(n)
 const fixName = (name, look) => look === 0 ? AKN : (isAkName(name) ? 'لاعب' : cleanName(name));
 const net = { id: Math.random().toString(36).slice(2, 10), me: null, ws: null, up: false, buf: new Uint8Array(0), others: {}, sendT: 0, last: '', lastT: 0, bi: 0, retry: 0, pingT: 0 };
 try { const q = JSON.parse(localStorage.getItem('akMe') || 'null'); if (q && typeof q.look === 'number') net.me = { name: cleanName(q.name), look: Math.max(0, Math.min(4, q.look | 0)) }; if (net.me && net.me.look === 0 && !(localStorage.getItem('akOwner'))) net.me.look = 3; } catch (e) {}
-const NET_TOPIC = 'akvillage/v1/p/', NET_CAR = 'akvillage/v1/c/', NET_TRF = 'akvillage/v1/t/', NET_HRN = 'akvillage/v1/h/';
+const NET_MSG = 'akvillage/v1/m/', NET_TOPIC = 'akvillage/v1/p/', NET_CAR = 'akvillage/v1/c/', NET_TRF = 'akvillage/v1/t/', NET_HRN = 'akvillage/v1/h/';
 const NET_SRV = 'wss://abukhalid-game.albahja-realestate.workers.dev/ws';          // سيرفر اللعبة الخاص؛ لو وقف نرجع للخدمة العامة
 const NET_URLS = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('mq')) ? [new URLSearchParams(location.search).get('mq')] : (location.hostname === 'localhost' && new URLSearchParams(location.search).get('srv')) ? [new URLSearchParams(location.search).get('srv')] : [NET_SRV, 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const _te = new TextEncoder(), _td = new TextDecoder();
@@ -1830,10 +1839,32 @@ function netPub(obj) { netPubTo(NET_TOPIC + net.id, obj, false); }
 function netPubTo(topic, obj, retain) { if (net.srv) netSend(JSON.stringify(['x', topic, obj, retain ? 1 : 0])); else netSend(mqPack(retain ? 0x31 : 0x30, [mqStr(topic), _te.encode(JSON.stringify(obj))])); }
 function netDispatch(topic, q) {                                 // رسالة وصلت من لاعب ثاني
   if (topic.indexOf(NET_HRN) === 0) { hornGot(topic.slice(NET_HRN.length), q); return; }
+  if (topic.indexOf(NET_MSG) === 0) { chatGot(topic.slice(NET_MSG.length), q); return; }
   if (topic.indexOf(NET_CAR) === 0) { netCarGot(+topic.slice(NET_CAR.length), q); return; }
   if (topic.indexOf(NET_TRF) === 0) { netTrafGot(topic.slice(NET_TRF.length), q); return; }
   if (topic.indexOf(NET_TOPIC) !== 0) return; const id = topic.slice(NET_TOPIC.length); if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id)) return; netGot(id, q);
 }
+// ===== الشات: أي لاعب يكتب والكل يشوف =====
+const chatLog = document.getElementById('chatLog'), chatBar = document.getElementById('chatBar'), chatIn = chatBar.querySelector('input'), chatSeen = {}; let chatT = 0;
+const cleanMsg = t => { t = String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); const l = t.toLowerCase(); return BADW.some(w => l.indexOf(w) >= 0) ? '***' : t; };
+function chatAdd(name, text, mine) {
+  const d = document.createElement('div'), b = document.createElement('b'); if (mine) d.className = 'me'; b.textContent = name + ': '; d.appendChild(b); d.appendChild(document.createTextNode(text)); chatLog.appendChild(d);
+  while (chatLog.children.length > 5) chatLog.removeChild(chatLog.firstChild); setTimeout(() => d.classList.add('old'), 14000); setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 15000);
+}
+function chatGot(id, q) {
+  if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id) || !Array.isArray(q)) return; const now = performance.now(); if (now - (chatSeen[id] || 0) < 1200) return; chatSeen[id] = now;
+  const o = net.others[id], text = cleanMsg(q[2]); if (!text) return; const look = o ? o.look : 3, name = look === 0 && o ? AKN : fixName(o ? o.name : q[0], look === 0 ? 3 : look);
+  chatAdd(name, text, false); if (chatBar.style.display !== 'flex') { const b = document.getElementById('chatBtn'); if (b) { b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 4000); } }
+}
+function chatSend() {
+  const text = cleanMsg(chatIn.value); if (!text) return; const now = performance.now();
+  if (!net.up) { toast('ما في اتصال الحين، جرب بعد شوي', true); return; } if (now - chatT < 2000) { toast('اصبر ثانيتين بين كل رسالة', true); return; } chatT = now;
+  const nm = net.me ? net.me.name : 'لاعب'; netPubTo(NET_MSG + net.id, [nm, net.me ? net.me.look : 3, text], false); chatAdd(nm, text, true); chatIn.value = ''; chatShow(false);
+}
+function chatShow(on) { chatBar.style.display = on ? 'flex' : 'none'; if (on) { for (const k in keys) keys[k] = false; chatIn.focus(); } else chatIn.blur(); }
+chatBar.querySelector('.s').addEventListener('click', chatSend); chatBar.querySelector('.x').addEventListener('click', () => chatShow(false));
+for (const ev of ['keydown', 'keyup', 'keypress']) chatIn.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') chatSend(); if (ev === 'keydown' && e.key === 'Escape') chatShow(false); });
+if (NET_ON) { const cb = document.createElement('button'); cb.id = 'chatBtn'; cb.textContent = 'شات'; document.body.appendChild(cb); cb.addEventListener('click', () => chatShow(chatBar.style.display !== 'flex')); }
 function netConnect() {
   if (!NET_ON || !net.me || net.ws) return;
   const url = NET_URLS[net.bi % NET_URLS.length], srv = url === NET_SRV || (location.hostname === 'localhost' && !!new URLSearchParams(location.search).get('srv'));

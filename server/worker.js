@@ -29,12 +29,13 @@ export class Room extends DurableObject {
 
   async webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > 1500) return;
-    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
+    const now = Date.now(); let r = this.rate.get(ws); if (!r || now - r.t > 1000) { r = { t: now, n: 0, m: r ? r.m : 0 }; this.rate.set(ws, r); } if (++r.n > 40) return;      // حماية من الإغراق
     let m; try { m = JSON.parse(msg); } catch (e) { return; }
     if (Array.isArray(m) && m[0] === 'q') { try { ws.send(JSON.stringify(['q', m[1]])); } catch (e) {} return; }      // قياس سرعة الاتصال
     if (!Array.isArray(m) || m[0] !== 'x' || typeof m[1] !== 'string' || m[1].length > 60 || m[1].indexOf(PRE) !== 0) return;
     const id = (ws.deserializeAttachment() || {}).id, topic = m[1], kind = topic.charAt(PRE.length);
-    if ((kind === 'p' || kind === 't' || kind === 'h') && topic !== PRE + kind + '/' + id) return;      // ما أحد يتكلم باسم غيره
+    if ((kind === 'p' || kind === 't' || kind === 'h' || kind === 'm') && topic !== PRE + kind + '/' + id) return;
+    if (kind === 'm') { if (now - (r.m || 0) < 1500) return; r.m = now; if (!Array.isArray(m[2]) || String(m[2][2] || '').length > 60) return; }      // الشات: رسالة كل ثانية ونص، وما تزيد عن 60 حرف      // ما أحد يتكلم باسم غيره
     this.cast(ws, JSON.stringify(['x', topic, m[2]]));
     if (m[3] && kind === 'c') {                  // آخر مكان وقفت فيه كل سيارة
       if (!this.ret) this.ret = (await this.ctx.storage.get('ret')) || {};
