@@ -32,6 +32,7 @@
   .pedal { border: 3px solid #1b1b1b; border-radius: 14px; box-shadow: 0 5px 0 #1b1b1b; color: #fff; font: 800 15px Cairo, sans-serif; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; touch-action: none;
            background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.16) 0 4px, transparent 4px 13px); }
   #brake { width: 76px; height: 78px; background-color: #b3262b; }
+  #hornB { width: 54px; height: 54px; border-radius: 50%; background-color: #d9a520; align-items: center; padding-bottom: 0; font-size: 13px; }
   #gas { width: 62px; height: 124px; background-color: #2f8f4e; }
   .pedal.on { transform: translateY(4px); box-shadow: 0 1px 0 #1b1b1b; filter: brightness(1.25); }
   body.driving #act { bottom: 196px; }
@@ -141,7 +142,7 @@
 <div id="stick"><div id="knob"></div></div>
 <div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b1b" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#3a3f46" stroke-width="8"/>
 <path d="M10 46 H90 V56 H62 L56 90 H44 L38 56 H10 Z" fill="#2a2e34" stroke="#1b1b1b" stroke-width="2"/><circle cx="50" cy="52" r="11" fill="#444a52" stroke="#1b1b1b" stroke-width="2"/><rect x="47" y="4" width="6" height="9" rx="2" fill="#f2c94c"/></svg></div>
-<div id="pedals"><div id="brake" class="pedal">بريك</div><div id="gas" class="pedal">ريس</div></div>
+<div id="pedals"><div id="hornB" class="pedal">هرن</div><div id="brake" class="pedal">بريك</div><div id="gas" class="pedal">ريس</div></div>
 
 <div id="talk"></div>
 <div id="wallet">الفلوس: 10 ريال</div>
@@ -1414,6 +1415,7 @@ const drive = { steer: 0, gas: false, brake: false }, wheelEl = document.getElem
   wheelEl.addEventListener('pointerup', endSteer); wheelEl.addEventListener('pointercancel', endSteer);
   for (const k of ['gas', 'brake']) { const el = document.getElementById(k), set = (on) => (e) => { e.preventDefault(); drive[k] = on; el.classList.toggle('on', on); if (on) { try { el.setPointerCapture(e.pointerId); } catch (_) {} } };
     el.addEventListener('pointerdown', set(true)); el.addEventListener('pointerup', set(false)); el.addEventListener('pointercancel', set(false)); el.addEventListener('contextmenu', e => e.preventDefault()); } }
+{ const hb = document.getElementById('hornB'); hb.addEventListener('pointerdown', e => { e.preventDefault(); horn(); }); hb.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); hb.addEventListener('contextmenu', e => e.preventDefault()); }
 let driveUi = null;
 function showDriveUi(on) { if (on === driveUi) return; driveUi = on; wheelEl.style.display = on ? 'block' : 'none'; pedalsEl.style.display = on ? 'flex' : 'none'; document.body.classList.toggle('driving', on);
   if (!on) { drive.steer = 0; drive.gas = drive.brake = false; wheelEl.firstElementChild.style.transform = ''; document.getElementById('gas').classList.remove('on'); document.getElementById('brake').classList.remove('on'); } else { pid = null; state.jx = state.jy = 0; stick.style.display = 'none'; } }
@@ -1580,8 +1582,23 @@ const SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAA
 const eng = { ac: null, on: null, rev: 0, nodes: null };
 function engCtx() { if (!eng.ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { eng.ac = new AC(); } catch (e) { return null; } } if (eng.ac.state === 'suspended') eng.ac.resume().catch(() => {}); return eng.ac; }
 for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, engCtx, true);
+const SFX = {}; let sfxAsked = false;                          // أصوات حقيقية: تشغيل المكينة، المكينة شغالة، الهرن
+function sfxLoad() { const ac = eng.ac; if (!ac || sfxAsked) return; sfxAsked = true; for (const [k, f] of [['eng', 's_eng.wav'], ['start', 's_start.mp3'], ['horn', 's_horn.mp3']]) fetch(f).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ac.decodeAudioData(a, ok, no))).then(b => { SFX[k] = b; }).catch(() => {}); }
+function sfxPlay(k, vol, rate) { const ac = eng.ac; if (!ac || !SFX[k] || ac.state !== 'running') return; const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = SFX[k]; n.playbackRate.value = rate || 1; g.gain.value = vol; n.connect(g); g.connect(ac.destination); n.start(); }
+function sfxLoop(vol) { const ac = eng.ac, n = ac.createBufferSource(), g = ac.createGain(); n.buffer = SFX.eng; n.loop = true; g.gain.value = vol; n.connect(g); g.connect(ac.destination); n.start(0, Math.random() * 2); return { n, g }; }
+const amb = [null, null];                                      // صوت أقرب سيارتين في الشارع (سيارات الشارع وسيارات اللاعبين)
+function ambTick() { const ac = eng.ac; if (!ac || !SFX.eng || ac.state !== 'running') return; const me = state.car || state.ride, px = me ? me.x : state.x, pz = me ? me.z : state.z, near = [];
+  for (const v of vehicles) { if (v === me || (v.kind !== 'traffic' && v.kind !== 'remote')) continue; if (v.kind === 'remote' && Math.abs(v.speed) < 0.3 && !v.drv) continue; const d = Math.hypot(v.x - px, v.z - pz); if (d < 42) near.push([d, v]); }
+  near.sort((a, b) => a[0] - b[0]); const t = ac.currentTime, inside = state.indoor > 0.5 ? 0.35 : 1;
+  for (let i = 0; i < 2; i++) { const q = near[i]; if (!q) { if (amb[i]) amb[i].g.gain.setTargetAtTime(0, t, 0.2); continue; } if (!amb[i]) amb[i] = sfxLoop(0);
+    const sp = Math.abs(q[1].speed || q[1].cruise || 0), k = 1 - q[0] / 42; amb[i].g.gain.setTargetAtTime(0.5 * k * k * inside * (me ? 0.5 : 1) * (sp > 0.5 ? 1 : 0.45), t, 0.25); amb[i].n.playbackRate.setTargetAtTime(0.8 + Math.min(0.5, sp * 0.035) + i * 0.07, t, 0.25); } }
+let hornT = 0;
+function horn() { if (!state.car) return; const now = performance.now(); if (now - hornT < 450) return; hornT = now; engCtx(); sfxPlay('horn', 0.9); if (NET_ON && net.up) netPubTo(NET_HRN + net.id, [+state.car.x.toFixed(1), +state.car.z.toFixed(1)], false); }
+function hornGot(id, q) { if (id === net.id || !Array.isArray(q)) return; const x = +q[0], z = +q[1]; if (!isFinite(x) || !isFinite(z)) return; const me = state.car || state.ride, d = Math.hypot(x - (me ? me.x : state.x), z - (me ? me.z : state.z)); if (d < 70) sfxPlay('horn', 0.9 * Math.pow(1 - d / 70, 2), 1.03); }
+addEventListener('keydown', e => { if (e.code === 'KeyH') horn(); });
 function engNoise(ac, dur) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(); n.buffer = b; return n; }
-function engStart(crank) { const ac = engCtx(); if (!ac || eng.nodes) return; const t = ac.currentTime, out = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(), trem = ac.createGain();
+function engStart(crank) { const ac = engCtx(); if (!ac || eng.nodes) return;
+  if (SFX.eng) { const l = sfxLoop(0.0001), t = ac.currentTime; if (crank && SFX.start) sfxPlay('start', 0.9); l.g.gain.setValueAtTime(0.0001, t + (crank ? 1.1 : 0)); l.g.gain.exponentialRampToValueAtTime(0.5, t + (crank ? 2.0 : 0.4)); eng.nodes = { smp: l }; eng.rev = 0; eng.t0 = t + (crank ? 1.6 : 0.2); return; } const t = ac.currentTime, out = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(), trem = ac.createGain();
   o1.type = 'sawtooth'; o2.type = 'square'; g2.gain.value = 0.35; lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 1.2; lfo.type = 'sine'; lg.gain.value = 0.35; trem.gain.value = 0.65;
   o1.connect(trem); o2.connect(g2); g2.connect(trem); lfo.connect(lg); lg.connect(trem.gain); trem.connect(lp); lp.connect(out); out.connect(ac.destination);
   out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.11, t + (crank ? 0.75 : 0.25)); o1.start(); o2.start(); lfo.start();
@@ -1589,13 +1606,15 @@ function engStart(crank) { const ac = engCtx(); if (!ac || eng.nodes) return; co
   if (crank) { const n = engNoise(ac, 0.62), bp = ac.createBiquadFilter(), g = ac.createGain(), ch = ac.createOscillator(), cg = ac.createGain();      // السلف: صوت متقطع قبل ما تشتغل
     bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 2; g.gain.value = 0.0; ch.type = 'square'; ch.frequency.value = 13; cg.gain.value = 0.09; ch.connect(cg); cg.connect(g.gain);
     n.connect(bp); bp.connect(g); g.connect(ac.destination); n.start(t); ch.start(t); ch.stop(t + 0.62); } }
-function engStop() { const ac = eng.ac, n = eng.nodes; if (!ac || !n) return; eng.nodes = null; const t = ac.currentTime; n.out.gain.cancelScheduledValues(t); n.out.gain.setValueAtTime(Math.max(0.0001, n.out.gain.value), t); n.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+function engStop() { const ac = eng.ac, n = eng.nodes; if (!ac || !n) return; eng.nodes = null; const t = ac.currentTime;
+  if (n.smp) { n.smp.g.gain.cancelScheduledValues(t); n.smp.g.gain.setTargetAtTime(0, t, 0.09); n.smp.n.playbackRate.setTargetAtTime(0.5, t, 0.15); n.smp.n.stop(t + 0.6); return; } n.out.gain.cancelScheduledValues(t); n.out.gain.setValueAtTime(Math.max(0.0001, n.out.gain.value), t); n.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
   n.o1.frequency.setTargetAtTime(22, t, 0.12); n.o2.frequency.setTargetAtTime(11, t, 0.12); for (const o of [n.o1, n.o2, n.lfo]) o.stop(t + 0.45);
   const d = engNoise(ac, 0.12), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 260; g.gain.setValueAtTime(0.28, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42); d.connect(f); f.connect(g); g.connect(ac.destination); d.start(t + 0.3); }   // طبة الباب
-function engTick(dt) { const v = state.car || state.ride || null;
+function engTick(dt) { sfxLoad(); ambTick(); const v = state.car || state.ride || null;
   if (v !== eng.on) { if (eng.on) engStop(); eng.on = v; if (v) engStart(!!state.car); }
   const n = eng.nodes; if (!n || !v) return; const ac = eng.ac, sp = Math.abs(v.speed || 0), gr = Math.min(3, Math.floor(sp / 8)), fr = Math.min(1, (sp - gr * 8) / 8);
   eng.rev = Math.max(0, eng.rev - dt * 1.6); const thr = state.car && (drive.gas || keys.ArrowUp || keys.KeyW) ? 1 : 0;
+  if (n.smp) { const t = ac.currentTime; n.smp.n.playbackRate.setTargetAtTime(0.72 + fr * 0.5 + gr * 0.07 + thr * 0.06, t, 0.12); if (t > eng.t0 + 0.5) n.smp.g.gain.setTargetAtTime(0.5 + thr * 0.2 + Math.min(0.15, sp * 0.008), t, 0.15); return; }
   const f = 44 + fr * 52 + gr * 7 + eng.rev * 45 * (ac.currentTime > eng.t0 ? 1 : 0) + thr * 6, t = ac.currentTime;
   n.o1.frequency.setTargetAtTime(f, t, 0.08); n.o2.frequency.setTargetAtTime(f / 2, t, 0.08); n.lfo.frequency.setTargetAtTime(f / 4, t, 0.08); n.lp.frequency.setTargetAtTime(380 + f * 5 + thr * 250, t, 0.1);
   if (t > eng.t0 + 0.2) n.out.gain.setTargetAtTime(0.085 + thr * 0.035 + Math.min(0.03, sp * 0.0015), t, 0.15); }
@@ -1770,7 +1789,7 @@ const AKN = 'أبو خالد', isAkName = (n) => /بو?خا?لد/.test(String(n)
 const fixName = (name, look) => look === 0 ? AKN : (isAkName(name) ? 'لاعب' : cleanName(name));
 const net = { id: Math.random().toString(36).slice(2, 10), me: null, ws: null, up: false, buf: new Uint8Array(0), others: {}, sendT: 0, last: '', lastT: 0, bi: 0, retry: 0, pingT: 0 };
 try { const q = JSON.parse(localStorage.getItem('akMe') || 'null'); if (q && typeof q.look === 'number') net.me = { name: cleanName(q.name), look: Math.max(0, Math.min(4, q.look | 0)) }; if (net.me && net.me.look === 0 && !(localStorage.getItem('akOwner'))) net.me.look = 3; } catch (e) {}
-const NET_TOPIC = 'akvillage/v1/p/', NET_CAR = 'akvillage/v1/c/', NET_TRF = 'akvillage/v1/t/';
+const NET_TOPIC = 'akvillage/v1/p/', NET_CAR = 'akvillage/v1/c/', NET_TRF = 'akvillage/v1/t/', NET_HRN = 'akvillage/v1/h/';
 const NET_URLS = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('mq')) ? [new URLSearchParams(location.search).get('mq')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const _te = new TextEncoder(), _td = new TextDecoder();
 function mqStr(s) { const b = _te.encode(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
@@ -1793,6 +1812,7 @@ function netParse() {
     if (b.length < i + len) return; const body = b.subarray(i, i + len), type = b[0] >> 4; net.buf = b.slice(i + len);
     if (type === 2) { if (body[1] === 0) { net.up = true; netSend(mqPack(0x82, [new Uint8Array([0, 1]), mqStr('akvillage/v1/#'), new Uint8Array([0])])); net.last = ''; netCount(); } else { try { net.ws.close(); } catch (e) {} } }
     else if (type === 3 && body.length > 2) { const tl = (body[0] << 8) | body[1]; if (tl + 2 > body.length || len > 1500) continue; const topic = _td.decode(body.subarray(2, 2 + tl)); let p = 2 + tl; if ((b[0] & 6) !== 0) p += 2;
+      if (topic.indexOf(NET_HRN) === 0) { let q; try { q = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } hornGot(topic.slice(NET_HRN.length), q); continue; }
       if (topic.indexOf(NET_CAR) === 0 || topic.indexOf(NET_TRF) === 0) { let q; try { q = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } const key = topic.slice(NET_CAR.length); if (topic.indexOf(NET_CAR) === 0) netCarGot(+key, q); else netTrafGot(key, q); continue; }
       if (topic.indexOf(NET_TOPIC) !== 0) continue; const id = topic.slice(NET_TOPIC.length); if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id)) continue; let m; try { m = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } netGot(id, m); } }
 }
