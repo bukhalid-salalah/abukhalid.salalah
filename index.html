@@ -1344,12 +1344,14 @@ document.getElementById('closeAds').addEventListener('click', () => { state.pane
 let action = null, nearCar = null;
 function doAction() {
   if (action === 'enterCar' && nearCar) {
-    state.car = nearCar; nearCar.kind = 'player'; nearCar.speed = 0; player.visible = false;
+    state.car = nearCar; nearCar.kind = 'player'; nearCar.speed = 0; player.visible = false; net.carT = 0;
+  } else if (action === 'rideCar' && nearCar && nearCar.kind === 'remote') { state.ride = nearCar; player.visible = false; state.speed = 0;
+  } else if (action === 'exitRide') { netRideOut();
   } else if (action === 'exitCar' && state.car) {
     const v = state.car, lx = -Math.cos(v.th), lz = Math.sin(v.th);          // يسار السيارة (جهة السائق)
     for (const k of [1.75, -1.75, 2.4, -2.4]) {
       const x = v.x + lx * k, z = v.z + lz * k;
-      if (walkable(x, z) && !insideAnyCar(x, z, 0.25)) { state.x = x; state.z = z; state.th = v.th; v.kind = 'parked'; v.speed = 0; state.car = null; state.speed = 0; player.visible = true; break; }
+      if (walkable(x, z) && !insideAnyCar(x, z, 0.25)) { state.x = x; state.z = z; state.th = v.th; v.kind = 'parked'; v.speed = 0; state.car = null; state.speed = 0; player.visible = true; netCarPub(v); break; }
     }
   } else if (action === 'ads') { state.panel = true; adsEl.style.display = 'flex'; }
 }
@@ -1421,6 +1423,7 @@ function updateVehicles(dt) {
       for (const ahead of [3.2, 6, 9]) {
         pathAt(v.s + ahead, _o);
         if ((px - _o.x) ** 2 + (pz - _o.z) ** 2 < (state.car ? 9 : 4.5)) stop = true;
+        for (const id in net.others) { const q = net.others[id]; if (!q.role && (q.x - _o.x) ** 2 + (q.z - _o.z) ** 2 < 4.5) stop = true; }
         for (const o of vehicles) if (o !== v && (o.x - _o.x) ** 2 + (o.z - _o.z) ** 2 < 6.5) stop = true;
       }
       v.speed += ((stop ? 0 : v.cruise) - v.speed) * Math.min(1, dt * (stop ? 6 : 1.2));
@@ -1431,15 +1434,15 @@ function updateVehicles(dt) {
 }
 function updateCamera(dt) {
   const sx = Math.sin(state.th), cz = Math.cos(state.th), portrait = innerHeight > innerWidth;
-  const inside = !state.car && Math.abs(state.x) > FRONT_X - 0.2 && state.z < 0 && state.z > STREET_END;
+  const inside = !state.car && !state.ride && Math.abs(state.x) > FRONT_X - 0.2 && state.z < 0 && state.z > STREET_END;
   state.indoor += ((inside ? 1 : 0) - state.indoor) * Math.min(1, dt * 5);
   const k = state.indoor;
   let back, hgt, lookY, ahead;
-  if (state.car) { back = portrait ? 10.5 : 8.5; hgt = portrait ? 4.6 : 3.5; lookY = 1.6; ahead = 6; }
+  if (state.car || state.ride) { back = portrait ? 10.5 : 8.5; hgt = portrait ? 4.6 : 3.5; lookY = 1.6; ahead = 6; }
   else { back = (portrait ? 6.4 : 5.4) * (1 - k) + 3.1 * k; hgt = (portrait ? 3.5 : 2.9) * (1 - k) + 2.25 * k; lookY = 1.75 * (1 - k) + 1.5 * k; ahead = 5 * (1 - k) + 2.5 * k; }
   // لا تخلي الكاميرا تدخل في الجدران
   let t = 1;
-  if (!state.car) { t = 0.12; for (let i = 1; i <= 14; i++) { const q = i / 14; if (camFree(state.x + sx * back * q, state.z + cz * back * q)) t = q; else break; } }
+  if (!state.car && !state.ride) { t = 0.12; for (let i = 1; i <= 14; i++) { const q = i / 14; if (camFree(state.x + sx * back * q, state.z + cz * back * q)) t = q; else break; } }
   _want.set(state.x + sx * back * t, state.y + hgt - (1 - t) * 0.5, state.z + cz * back * t);
   camPos.lerp(_want, Math.min(1, dt * 7));
   camLook.lerp(_look.set(state.x - sx * ahead, state.y + lookY, state.z - cz * ahead), Math.min(1, dt * 9));
@@ -1642,7 +1645,7 @@ const AKN = 'أبو خالد', isAkName = (n) => /بو?خا?لد/.test(String(n)
 const fixName = (name, look) => look === 0 ? AKN : (isAkName(name) ? 'لاعب' : cleanName(name));
 const net = { id: Math.random().toString(36).slice(2, 10), me: null, ws: null, up: false, buf: new Uint8Array(0), others: {}, sendT: 0, last: '', lastT: 0, bi: 0, retry: 0, pingT: 0 };
 try { const q = JSON.parse(localStorage.getItem('akMe') || 'null'); if (q && typeof q.look === 'number') net.me = { name: cleanName(q.name), look: Math.max(0, Math.min(4, q.look | 0)) }; if (net.me && net.me.look === 0 && !(localStorage.getItem('akOwner'))) net.me.look = 3; } catch (e) {}
-const NET_TOPIC = 'akvillage/v1/p/';
+const NET_TOPIC = 'akvillage/v1/p/', NET_CAR = 'akvillage/v1/c/', NET_TRF = 'akvillage/v1/t/';
 const NET_URLS = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('mq')) ? [new URLSearchParams(location.search).get('mq')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const _te = new TextEncoder(), _td = new TextDecoder();
 function mqStr(s) { const b = _te.encode(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
@@ -1650,6 +1653,7 @@ function mqPack(type, parts) { let n = 0; for (const p of parts) n += p.length; 
   const o = new Uint8Array(1 + len.length + n); o[0] = type; o.set(len, 1); let k = 1 + len.length; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
 function netSend(pk) { try { if (net.ws && net.ws.readyState === 1) net.ws.send(pk); } catch (e) {} }
 function netPub(obj) { netSend(mqPack(0x30, [mqStr(NET_TOPIC + net.id), _te.encode(JSON.stringify(obj))])); }
+function netPubTo(topic, obj, retain) { netSend(mqPack(retain ? 0x31 : 0x30, [mqStr(topic), _te.encode(JSON.stringify(obj))])); }
 function netConnect() {
   if (!NET_ON || !net.me || net.ws) return;
   let ws; try { ws = new WebSocket(NET_URLS[net.bi % NET_URLS.length], 'mqtt'); } catch (e) { net.bi++; net.retry = setTimeout(netConnect, 5000); return; }
@@ -1662,31 +1666,49 @@ function netConnect() {
 function netParse() {
   for (;;) { const b = net.buf; if (b.length < 2) return; let mul = 1, len = 0, i = 1, d; do { if (i >= b.length) return; if (i > 4) { net.buf = new Uint8Array(0); return; } d = b[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
     if (b.length < i + len) return; const body = b.subarray(i, i + len), type = b[0] >> 4; net.buf = b.slice(i + len);
-    if (type === 2) { if (body[1] === 0) { net.up = true; netSend(mqPack(0x82, [new Uint8Array([0, 1]), mqStr(NET_TOPIC + '+'), new Uint8Array([0])])); net.last = ''; netCount(); } else { try { net.ws.close(); } catch (e) {} } }
-    else if (type === 3 && body.length > 2) { const tl = (body[0] << 8) | body[1]; if (tl + 2 > body.length || len > 400) continue; const topic = _td.decode(body.subarray(2, 2 + tl)); let p = 2 + tl; if ((b[0] & 6) !== 0) p += 2;
+    if (type === 2) { if (body[1] === 0) { net.up = true; netSend(mqPack(0x82, [new Uint8Array([0, 1]), mqStr('akvillage/v1/#'), new Uint8Array([0])])); net.last = ''; netCount(); } else { try { net.ws.close(); } catch (e) {} } }
+    else if (type === 3 && body.length > 2) { const tl = (body[0] << 8) | body[1]; if (tl + 2 > body.length || len > 1500) continue; const topic = _td.decode(body.subarray(2, 2 + tl)); let p = 2 + tl; if ((b[0] & 6) !== 0) p += 2;
+      if (topic.indexOf(NET_CAR) === 0 || topic.indexOf(NET_TRF) === 0) { let q; try { q = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } const key = topic.slice(NET_CAR.length); if (topic.indexOf(NET_CAR) === 0) netCarGot(+key, q); else netTrafGot(key, q); continue; }
       if (topic.indexOf(NET_TOPIC) !== 0) continue; const id = topic.slice(NET_TOPIC.length); if (id === net.id || !/^[a-z0-9]{4,12}$/.test(id)) continue; let m; try { m = JSON.parse(_td.decode(body.subarray(p))); } catch (e) { continue; } netGot(id, m); } }
 }
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : null;
 function netGot(id, m) {
   if (m && m.bye) { netDrop(id); return; } if (!Array.isArray(m)) return;
-  const x = num(m[0], -400, 400), z = num(m[1], -600, 200), th = num(m[2], -100, 100), y = num(m[3], 0, 3), car = num(m[4], -1, 20), look = num(m[5], 0, 4); if (x === null || z === null || th === null || y === null || car === null || look === null) return;
+  const x = num(m[0], -400, 400), z = num(m[1], -600, 200), th = num(m[2], -100, 100), y = num(m[3], 0, 3), car = num(m[4], -1, 200), look = num(m[5], 0, 4), role = num(m[7], 0, 2) || 0; if (x === null || z === null || th === null || y === null || car === null || look === null) return;
   let o = net.others[id]; if (!o) { if (Object.keys(net.others).length >= 24) return; o = net.others[id] = netMake(); o.x = x; o.z = z; o.th = th; o.y = y; netCount(); }
-  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); netDress(o, fixName(m[6], look | 0), look | 0, car | 0);
+  o.tx = x; o.tz = z; o.tth = th; o.ty = y; o.t = performance.now(); netDress(o, fixName(m[6], look | 0), look | 0); netRole(id, o, role | 0, car | 0);
 }
 function netLabel(name) {
   const t = canvasTex(256, 64, (g) => { g.clearRect(0, 0, 256, 64); g.font = '800 30px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(244, g.measureText(name).width + 28);
     g.fillStyle = 'rgba(15,30,40,.78)'; const x0 = 128 - w / 2; g.beginPath(); g.moveTo(x0 + 16, 8); g.arcTo(x0 + w, 8, x0 + w, 56, 16); g.arcTo(x0 + w, 56, x0, 56, 16); g.arcTo(x0, 56, x0, 8, 16); g.arcTo(x0, 8, x0 + w, 8, 16); g.fill(); g.fillStyle = '#ffd84a'; g.fillText(name, 128, 34, 236); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(1.9, 0.475, 1); s.renderOrder = 5; return s;
 }
-function netMake() { const g = new THREE.Group(); scene.add(g); return { g, name: null, look: -1, car: -2, man: null, s: null, veh: null, lab: null, phase: 0 }; }
-function netDress(o, name, look, car) {
+function netMake() { const g = new THREE.Group(); scene.add(g); return { g, name: null, look: -1, car: -1, role: 0, man: null, s: null, lab: null, phase: 0 }; }
+function netDress(o, name, look) {
   if (o.name !== name) { if (o.lab) { o.g.remove(o.lab); o.lab.material.map.dispose(); o.lab.material.dispose(); } o.lab = netLabel(name); o.g.add(o.lab); o.name = name; }
   if (o.look !== look) { if (o.man) o.g.remove(o.man); const man = new THREE.Group(), bl = blob(0.95, 0.6); bl.position.y = 0.025; man.add(bl); o.s = null; o.man = man; o.look = look; o.key = ''; o.g.add(man); }
-  if (o.car !== car) { if (o.veh) { o.g.remove(o.veh.g); o.veh = null; } o.car = car;
-    if (car >= 0 && CARS[car] && CARMODEL[car]) { const c = CARS[car], vg = new THREE.Group(), body = new THREE.Group(), b = blob(c.W + 0.9, c.L + 0.7); b.position.y = 0.035; vg.add(b); vg.add(body); const v = { g: vg, body, b, type: car, wh: [] }; try { dressVehicle(v); o.veh = v; o.g.add(vg); } catch (e) { o.veh = null; } } }
-  o.man.visible = !o.veh; o.lab.position.y = o.veh ? 2.55 : 2.25;
 }
-function netDrop(id) { const o = net.others[id]; if (!o) return; scene.remove(o.g); if (o.lab) { o.lab.material.map.dispose(); o.lab.material.dispose(); } delete net.others[id]; netCount(); }
+// السيارات مشتركة: اللي يسوق سيارة يحركها عند الكل، ولما ينزل تبقى مكانها عند الكل
+const netCarOk = (i) => Number.isInteger(i) && i >= 0 && i < vehicles.length && vehicles[i].kind !== 'traffic' && vehicles[i] !== state.car;
+function netFree(v) { if (v.kind === 'remote') { v.kind = 'parked'; v.speed = 0; } v.drv = null; }
+function netRole(id, o, role, car) {
+  const old = o.role === 1 ? vehicles[o.car] : null; if (old && (role !== 1 || car !== o.car) && old.drv === id) netFree(old);
+  o.role = role; o.car = car;
+  if (role === 1 && netCarOk(car)) { const v = vehicles[car]; if (v.kind !== 'remote') { v.kind = 'remote'; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; } v.drv = id; v.nt = performance.now(); v.speed = Math.hypot(o.tx - v.nx, o.tz - v.nz) * 6; v.nx = o.tx; v.nz = o.tz; v.nth = o.tth; }
+  o.man.visible = role === 0; o.lab.position.y = role === 2 ? 3.1 : role === 1 ? 2.6 : 2.25;
+}
+function netCarGot(i, q) {                                     // آخر مكان وقفت فيه السيارة (محفوظ عند الخدمة)
+  if (!netCarOk(i) || !Array.isArray(q)) return; const v = vehicles[i], x = num(q[0], -400, 400), z = num(q[1], -600, 200), th = num(q[2], -100, 100), ts = num(q[3], 0, 1e11); if (x === null || z === null || th === null || ts === null) return;
+  if (v.kind === 'remote' || v === state.ride) return; if (Date.now() / 1000 - ts > 1800) return;      // أقدم من نص ساعة: ترجع مكانها الأصلي
+  v.x = x; v.z = z; v.th = th; v.speed = 0;
+}
+function netCarPub(v) { const i = vehicles.indexOf(v); if (i >= 0 && net.up) netPubTo(NET_CAR + i, [+v.x.toFixed(2), +v.z.toFixed(2), +v.th.toFixed(3), Math.round(Date.now() / 1000)], true); }
+const netHost = () => { let h = net.id; for (const id in net.others) if (id < h) h = id; return h; };
+function netTrafGot(id, q) {                                   // سيارات الشارع: واحد بس يحركها والباقي يتبعونه
+  if (id === net.id || !net.others[id] || id !== netHost() || !Array.isArray(q)) return; let k = 0; const now = performance.now();
+  for (const v of vehicles) { if (v.kind !== 'traffic') continue; const sv = num(q[k++], -1e6, 1e6); if (sv === null) return; v.sT = sv; v.sTt = now; }
+}
+function netDrop(id) { const o = net.others[id]; if (!o) return; if (o.role === 1 && vehicles[o.car] && vehicles[o.car].drv === id) netFree(vehicles[o.car]); scene.remove(o.g); if (o.lab) { o.lab.material.map.dispose(); o.lab.material.dispose(); } delete net.others[id]; netCount(); }
 function netCount() { const el = document.getElementById('netInfo'); if (el) el.textContent = !NET_ON ? '' : net.up ? 'أونلاين · معك ' + Object.keys(net.others).length + ' لاعب' : (net.me ? 'جاري الاتصال…' : ''); }
 function netFace(o, dx, dz, moving, dt) {                      // يختار صورة قدّام أو ورا حسب اتجاه اللاعب والكاميرا
   const front = Math.sin(o.th) * dx + Math.cos(o.th) * dz < 0 ? 1 : 0;      // th مثل اللاعب: يمشي باتجاه (-sin, -cos)
@@ -1717,18 +1739,30 @@ async function ownerAsk(box) {
   if (h !== OWNER_HASH) { alert('الرمز غلط'); return false; } try { localStorage.setItem('akOwner', h); } catch (e) {} return true;
 }
 function netTick(dt) {
-  if (!NET_ON || !net.me) return; const now = performance.now();
+  if (!NET_ON || !net.me) return; const now = performance.now(); netCars(dt);
   if (net.up) {
-    const v = state.car, m = [+(v ? v.x : state.x).toFixed(2), +(v ? v.z : state.z).toFixed(2), +(v ? v.th : state.th).toFixed(2), +state.y.toFixed(2), v ? v.type : -1, net.me.look, net.me.name], s = JSON.stringify(m);
-    if (now - net.sendT > 160 && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; if (s !== net.last) net.lastT = now; else net.lastT = now; net.last = s; netPub(m); }
+    const v = state.car || state.ride, role = state.car ? 1 : state.ride ? 2 : 0, m = [+(v ? v.x : state.x).toFixed(2), +(v ? v.z : state.z).toFixed(2), +(v ? v.th : state.th).toFixed(2), +state.y.toFixed(2), v ? vehicles.indexOf(v) : -1, net.me.look, net.me.name, role], s = JSON.stringify(m);
+    if (now - net.sendT > 160 && (s !== net.last || now - net.lastT > 2500)) { net.sendT = now; net.lastT = now; net.last = s; netPub(m); }
+    if (state.car && now - (net.carT || 0) > 4000) { net.carT = now; netCarPub(state.car); }
+    if (netHost() === net.id && Object.keys(net.others).length && now - (net.trfT || 0) > 600) { net.trfT = now; const a = []; for (const q of vehicles) if (q.kind === 'traffic') a.push(+q.s.toFixed(1)); netPubTo(NET_TRF + net.id, a, false); }
     if (now - net.pingT > 20000) { net.pingT = now; netSend(new Uint8Array([0xC0, 0])); }
   }
   for (const id in net.others) { const o = net.others[id]; if (now - o.t > 9000) { netDrop(id); continue; }
     const k = Math.min(1, dt * 9), px = o.x, pz = o.z; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.y += (o.ty - o.y) * k; let d = o.tth - o.th; d = Math.atan2(Math.sin(d), Math.cos(d)); o.th += d * k;
     if (Math.abs(o.tx - o.x) > 25 || Math.abs(o.tz - o.z) > 25) { o.x = o.tx; o.z = o.tz; }
-    o.g.position.set(o.x, o.veh ? 0 : o.y, o.z);
-    if (o.veh) { o.veh.body.rotation.y = o.th; o.veh.b.rotation.y = o.th; } else netFace(o, camPos.x - o.x, camPos.z - o.z, Math.hypot(o.x - px, o.z - pz) > dt * 0.4, dt); }
+    o.g.position.set(o.x, o.role ? 0 : o.y, o.z);
+    if (!o.role) netFace(o, camPos.x - o.x, camPos.z - o.z, Math.hypot(o.x - px, o.z - pz) > dt * 0.4, dt); }
 }
+function netCars(dt) {                                          // تحريك السيارات اللي يسوقها لاعبين ثانيين + تصحيح سيارات الشارع
+  const now = performance.now(), k = Math.min(1, dt * 9);
+  for (const v of vehicles) {
+    if (v.kind === 'remote') { if (now - v.nt > 3500 || !net.others[v.drv]) { netFree(v); continue; } v.x += (v.nx - v.x) * k; v.z += (v.nz - v.z) * k; let d = v.nth - v.th; d = Math.atan2(Math.sin(d), Math.cos(d)); v.th += d * k; }
+    else if (v.kind === 'traffic' && v.sT != null && now - v.sTt < 2500) { let d = v.sT + v.speed * (now - v.sTt) / 1000 - v.s; d = ((d % pathLen) + pathLen * 1.5) % pathLen - pathLen / 2; v.s += Math.abs(d) > 30 ? d : d * Math.min(1, dt * 1.5); }
+  }
+  const r = state.ride; if (r) { if (r.kind !== 'remote') netRideOut(); else { state.x = r.x; state.z = r.z; state.th = r.th; state.speed = 0; } }
+}
+function netRideOut() { const v = state.ride; if (!v) return; const lx = -Math.cos(v.th), lz = Math.sin(v.th); state.ride = null; player.visible = true; state.speed = 0;
+  for (const k of [-1.75, 1.75, -2.4, 2.4, -3.2, 3.2]) { const x = v.x + lx * k, z = v.z + lz * k; if (walkable(x, z) && !insideAnyCar(x, z, 0.25)) { state.x = x; state.z = z; state.th = v.th; return; } } }
 function netApplyLook() {                                       // شكلي أنا في اللعبة
   const u = player.userData, look = net.me ? net.me.look : 0, key = look === 0 ? 'akback' : 'people'; if (u.s.userData.key === key) { u.s.userData.f = -1; return; }
   player.remove(u.s); u.s = key === 'people' ? makeWalker(key) : makeSprite(key); player.add(u.s);
@@ -1803,8 +1837,8 @@ document.getElementById('mapBtn').addEventListener('click', () => mapShow(true))
 function updateHud() {
   if (mapOpen) mapTick();
   let name;
-  const room = state.car ? null : roomAt(state.x, state.z);
-  if (state.car) name = 'تسوق السيارة';
+  const room = (state.car || state.ride) ? null : roomAt(state.x, state.z);
+  if (state.car) name = 'تسوق السيارة'; else if (state.ride) name = 'راكب مع ' + ((net.others[state.ride.drv] || {}).name || 'لاعب');
   else if (room) name = 'داخل ' + room.name;
   else if (state.z > -3) name = 'أنت عند: دوّار البداية';
   else if (state.z < STREET_END + 3) name = 'أنت عند: دوّار النهاية';
@@ -1819,10 +1853,12 @@ function updateHud() {
   action = null; nearCar = null; let label = '';
   if (state.panel) { /* لا شيء */ }
   else if (state.car) { if (Math.abs(state.car.speed) < 1.2) { action = 'exitCar'; label = 'انزل من السيارة'; } }
+  else if (state.ride) { action = 'exitRide'; label = 'انزل من السيارة'; }
   else {
     let bd = 3.3;
-    for (const v of vehicles) { if (v.kind !== 'parked') continue; const d = Math.hypot(v.x - state.x, v.z - state.z); if (d < bd) { bd = d; nearCar = v; } }
-    if (nearCar && !room) { action = 'enterCar'; label = 'اركب السيارة'; }
+    for (const v of vehicles) { if (v.kind !== 'parked' && !(v.kind === 'remote' && Math.abs(v.speed) < 2.5)) continue; const d = Math.hypot(v.x - state.x, v.z - state.z); if (d < bd) { bd = d; nearCar = v; } }
+    if (nearCar && !room && nearCar.kind === 'remote') { action = 'rideCar'; label = 'اركب مع ' + ((net.others[nearCar.drv] || {}).name || 'اللاعب'); }
+    else if (nearCar && !room) { action = 'enterCar'; label = 'اركب السيارة'; }
     else if (room === officeRoom) { action = 'ads'; label = 'لوحة الإعلانات'; }
   }
   { const v = state.car, lc = v || state.lastCar, nearSt = state.x > 1.5 && Math.abs(state.z - STATION_Z) < 14.5 && !room; let ft = '', fb = '';
@@ -1840,7 +1876,7 @@ function update(dt) {
   showDriveUi(!!state.car);
   const [fwd, turn] = input();
   tickFood(dt);
-  if (state.car) updateCar(dt, fwd, turn); else updateFoot(dt, starving() ? fwd * 0.45 : fwd, turn);
+  if (state.car) updateCar(dt, fwd, turn); else if (state.ride) { /* راكب: السيارة تمشي به */ } else updateFoot(dt, starving() ? fwd * 0.45 : fwd, turn);
   updateVehicles(dt); updateCamera(dt); updateSprites(); updateHud(); updateJobs(); updateFest(dt);
 }
 
