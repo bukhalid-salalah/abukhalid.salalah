@@ -1849,7 +1849,7 @@ const chatLog = document.getElementById('chatLog'), chatBar = document.getElemen
 const cleanMsg = t => { t = String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); const l = t.toLowerCase(); return BADW.some(w => l.indexOf(w) >= 0) || chatBad(l) ? '***' : t; };
 // كلمات ممنوعة في الشات: مص، واتساب، انستقرام، رقم، وأي رقم طويل (أرقام الجوالات)
 const chatBad = l => { const n = l.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)), c = n.replace(/[\s._\-*]+/g, '');
-  return /(^|[^\u0621-\u064A])مص+([^\u0621-\u064A]|$)/.test(n) || /واتس|وتساب|وتس اب|انستا|انستق|انستغ|انستجر|رقم|رقام|whats|watsap|insta|wa\.me/.test(c) || /\d([\s._\-]*\d){3,}/.test(n); };
+  return /(^|[^\u0621-\u064A])مص+([^\u0621-\u064A]|$)/.test(n) || /واتس|وتساب|وتس اب|انستا|انستق|انستغ|انستجر|رقم|رقام|whats|watsap|insta|wa\.me/.test(c) || /\d([\s._\-]*\d){4,}/.test(n); };
 function chatAdd(name, text, mine) {
   const d = document.createElement('div'), b = document.createElement('b'); if (mine) d.className = 'me'; b.textContent = name + ': '; d.appendChild(b); d.appendChild(document.createTextNode(text)); chatLog.appendChild(d);
   while (chatLog.children.length > 5) chatLog.removeChild(chatLog.firstChild); setTimeout(() => d.classList.add('old'), 14000); setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 15000);
