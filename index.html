@@ -1692,7 +1692,7 @@ function netFace(o, dx, dz, moving, dt) {                      // يختار ص�
 }
 const AKW = [0, 0, 500, 900];
 // شخصية أبو خالد لصاحب اللعبة بس: الرمز ما ينكتب هنا، بس بصمته
-const OWNER_HASH = '';
+const OWNER_HASH = '03afde8e5813246c0a8ccb914a54b4000c7cdfa72ffca1bc39245ec8220c4ef6';
 async function ownerHash(code) { const k = await crypto.subtle.importKey('raw', _te.encode(code), 'PBKDF2', false, ['deriveBits']); const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: _te.encode('akvillage-owner-v1'), iterations: 300000, hash: 'SHA-256' }, k, 256); return Array.from(new Uint8Array(bits)).map(x => x.toString(16).padStart(2, '0')).join(''); }
 const isOwner = () => { try { return !!OWNER_HASH && localStorage.getItem('akOwner') === OWNER_HASH; } catch (e) { return false; } };
 async function ownerAsk(box) {
