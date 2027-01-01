@@ -2032,7 +2032,7 @@ function houseMsg(m) {                                             // رسالة
   else if (m[1] === 'cr' && +m[2] > 0 && +m[2] < 1e7) { game.money += Math.round(+m[2]); saveGame(); toast('انباع بيتك! وصلك ' + Math.round(+m[2]) + ' ريال'); }
   else if (m[1] === 'r') { hs.busy = 0; const op = m[2], ok = !!m[4], amt = Math.round(+m[5] || 0);
     if (op === 'buy') { if (ok) { game.money -= amt; saveGame(); toast('مبروك! ' + (homes[m[3]] ? homes[m[3]].name : 'البيت') + ' صار لك' + (m[7] ? ' · رمزه ' + m[7] : '')); houseShow(false); } else toast(m[6] === 'max' ? 'تقدر تملك ' + HOME_MAX + ' بيوت بس' : 'ما تم الشراء، يمكن أحد سبقك أو السعر تغير', true); }
-    else if (op === 'drop') { if (ok) { game.money += amt; saveGame(); toast('رجعت البيت للقرية وأخذت ' + amt + ' ريال'); houseShow(false); } }
+    else if (op === 'take') { if (ok) { toast('سحبت ' + (homes[m[3]] ? homes[m[3]].name : 'البيت') + ' ورجع للقرية'); houseShow(false); } else { if (m[6] !== 'wait') { try { localStorage.removeItem('akAdm'); } catch (e) {} } toast(m[6] === 'wait' ? 'جربت واجد، استنى 5 دقايق' : 'ما تم السحب. هذا لصاحب اللعبة بس', true); } }
     else if (op === 'in') { if (ok) houseEnter(m[3]); else toast(m[6] === 'wait' ? 'جربت واجد، استنى دقيقة' : 'الرمز غلط', true); }
     else if (op === 'code') { if (ok) { toast(amt ? 'حطيت رمز للبيت، عطه اللي تبغاه يدخل' : 'شلت الرمز، البيت صار خاص لك بس'); houseShow(false); } }
     else if (op === 'sell') { if (ok) { toast(amt > 0 ? 'عرضت بيتك للبيع بـ ' + amt + ' ريال' : 'شلت بيتك من البيع'); houseShow(false); } } }
@@ -2056,7 +2056,16 @@ function houseOpen(i) {
   else if (o[1] > 0) { add('p', 'صاحب البيت: ' + cleanName(o[0]) + '. معروض للبيع بـ ' + o[1] + ' ريال.'); add('button', 'اشتره من ' + cleanName(o[0]) + ' · ' + o[1] + ' ريال', 'g').addEventListener('click', () => houseBuy(i, o[1])); }
   else add('p', 'صاحب البيت: ' + cleanName(o[0]) + '. البيت مو معروض للبيع.');
   if (o && !o[2]) { if (o[3]) { const ci = add('input'); ci.type = 'text'; ci.inputMode = 'numeric'; ci.maxLength = 4; ci.placeholder = 'رمز الدخول'; for (const ev of ['keydown', 'keyup', 'keypress']) ci.addEventListener(ev, e => e.stopPropagation()); add('button', 'ادخل بالرمز').addEventListener('click', () => { if (!/^\d{4}$/.test(ci.value)) { toast('الرمز 4 أرقام', true); return; } houseDo(['in', i, ci.value]); }); } else add('p', 'البيت خاص، ما أحد يدخله غير صاحبه.'); }
+  if (o && !o[2] && isOwner()) add('button', 'اسحب البيت ورجعه للقرية (صاحب اللعبة)', 'r').addEventListener('click', () => houseTake(i));
+  if (o) add('p', 'لو صاحب البيت ما دخل اللعبة شهر كامل، البيت يرجع للقرية.');
   add('button', 'سكّر', 'x').addEventListener('click', () => houseShow(false)); houseShow(true);
+}
+// صاحب اللعبة يسحب أي بيت: السيرفر يتأكد من مفتاح مشتق من الرمز السري (الرمز نفسه ما ينحفظ ولا ينرسل)
+async function houseTake(i) {
+  let tk = ''; try { tk = localStorage.getItem('akAdm') || ''; } catch (e) {}
+  if (!/^[0-9a-f]{64}$/.test(tk)) { const code = (prompt('اكتب رمز صاحب اللعبة:') || '').trim(); if (code.length < 6) return; toast('أتأكد...'); let h = ''; try { h = await ownerHash(code); } catch (e) { return; } if (h !== OWNER_HASH) { toast('الرمز غلط', true); return; }
+    try { const k = await crypto.subtle.importKey('raw', _te.encode(code), 'PBKDF2', false, ['deriveBits']), bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: _te.encode('akvillage-admin-v1'), iterations: 300000, hash: 'SHA-256' }, k, 256); tk = Array.from(new Uint8Array(bits)).map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('akAdm', tk); } catch (e) { return; } }
+  const o = hs.list && hs.list[i]; if (!o || !confirm('تسحب ' + homes[i].name + ' من «' + cleanName(o[0]) + '»؟ البيت يرجع للقرية وصاحبه ما ياخذ فلوس.')) return; hs.busy = 0; houseDo(['take', i, tk]);
 }
 function houseBuy(i, price) { if (homeMine() >= HOME_MAX) { toast('تقدر تملك ' + HOME_MAX + ' بيوت بس', true); return; } if (game.money < price) { toast('فلوسك ما تكفي، ناقصك ' + (price - game.money) + ' ريال', true); return; } houseDo(['buy', i, price, net.me ? net.me.name : 'لاعب']); }
 houseEl.addEventListener('click', e => { if (e.target === houseEl) houseShow(false); });

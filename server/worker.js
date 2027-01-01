@@ -2,6 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const PRE = 'akvillage/v1/';
+const IDLE_MS = 30 * 86400000;      // شهر
 const HOMES = 32, BASE = (i) => (i >= 20 ? ((i - 20) % 3 === 2 ? 80000 : 50000) : i % 3 !== 1 ? 5000 : 3000);   // 20 بيت + 12 فيلا في حي القصور (50 ألف، واللي على النافورة 80 ألف)
 //          // نفس أسعار اللعبة: دورين 5000، دور واحد 3000
 const OK_ORIGIN = (o) => !o || o === 'https://bukhalid-salalah.github.io' || /^http:\/\/localhost(:\d+)?$/.test(o);
@@ -33,19 +34,21 @@ export class Room extends DurableObject {
   }
 
   // ===== البيوت: 20 بيت، كل واحد له صاحب (اسم + مفتاح سري) وسعر بيع =====
-  async loadOwn() { if (!this.own) { this.own = (await this.ctx.storage.get('own')) || { h: [], cr: {} }; for (let i = 0; i < HOMES; i++) if (!this.own.h[i]) this.own.h[i] = null; this.own.h.length = HOMES; } }
+  async loadOwn() { if (!this.own) { this.own = (await this.ctx.storage.get('own')) || { h: [], cr: {} }; for (let i = 0; i < HOMES; i++) if (!this.own.h[i]) this.own.h[i] = null; this.own.h.length = HOMES; const now = Date.now(); for (const x of this.own.h) if (x && !x.t) x.t = now; } }
+  // صاحب البيت لو ما دخل اللعبة شهر كامل، بيته يرجع للقرية
+  ownSweep(now) { let ch = false; for (let i = 0; i < HOMES; i++) { const x = this.own.h[i]; if (x && now - (x.t || now) > IDLE_MS) { this.own.h[i] = null; ch = true; } } return ch; }
   ownList(key) { return JSON.stringify(['o', 'l', this.own.h.map(x => x ? [x.n, x.p, key && x.k === key ? 1 : 0, x.c ? (key && x.k === key ? x.c : 1) : 0] : 0)]); }
   ownCast() { for (const s of this.ctx.getWebSockets()) { try { s.send(this.ownList((s.deserializeAttachment() || {}).k || '')); } catch (e) {} } }
   async ownPay(key) { const amt = this.own.cr[key]; if (!(amt > 0)) return; let sent = false; for (const s of this.ctx.getWebSockets()) { if (((s.deserializeAttachment() || {}).k) !== key) continue; try { s.send(JSON.stringify(['o', 'cr', amt])); sent = true; } catch (e) {} break; } if (sent) delete this.own.cr[key]; }
   async house(ws, m, r, now) {
     await this.loadOwn(); const att = ws.deserializeAttachment() || {}, op = m[1], name = (s) => String(s || '').replace(/[\u0000-\u001f<>&"'`\\\/]/g, '').trim().slice(0, 14) || 'لاعب';
-    if (op === 'hi') { if (typeof m[2] !== 'string' || !/^[a-z0-9]{20,40}$/.test(m[2])) return; att.k = m[2]; ws.serializeAttachment(att); const nm = name(m[3]); let ch = false; for (const x of this.own.h) if (x && x.k === att.k && x.n !== nm) { x.n = nm; ch = true; }
-      const had = this.own.cr[att.k] > 0; await this.ownPay(att.k); if (ch) this.ownCast(); else try { ws.send(this.ownList(att.k)); } catch (e) {} if (ch || had) await this.ctx.storage.put('own', this.own); return; }
+    if (op === 'hi') { if (typeof m[2] !== 'string' || !/^[a-z0-9]{20,40}$/.test(m[2])) return; att.k = m[2]; ws.serializeAttachment(att); const nm = name(m[3]); let ch = false, seen = false; for (const x of this.own.h) if (x && x.k === att.k) { if (now - (x.t || 0) > 43200000) { x.t = now; seen = true; } if (x.n !== nm) { x.n = nm; ch = true; } } if (this.ownSweep(now)) ch = true;
+      const had = this.own.cr[att.k] > 0; await this.ownPay(att.k); if (ch) this.ownCast(); else try { ws.send(this.ownList(att.k)); } catch (e) {} if (ch || had || seen) await this.ctx.storage.put('own', this.own); return; }
     if (!att.k || now - (r.o || 0) < 800) return; r.o = now; const i = m[2], h = this.own.h; if (!Number.isInteger(i) || i < 0 || i >= HOMES) return;
     const reply = (ok, amt, why) => { try { ws.send(JSON.stringify(['o', 'r', op, i, ok ? 1 : 0, amt || 0, why || ''])); } catch (e) {} }, cur = h[i], mine = h.filter(x => x && x.k === att.k).length;
     if (op === 'buy') { const price = cur ? cur.p : BASE(i); if ((cur && (cur.k === att.k || !(cur.p > 0))) || m[3] !== price) return reply(false, 0, 'no'); if (mine >= 3) return reply(false, 0, 'max');
       if (cur) this.own.cr[cur.k] = (this.own.cr[cur.k] || 0) + price; const code = cur && cur.c ? cur.c : String(1000 + Math.floor(Math.random() * 9000));          // الرمز يبقى مع البيت: الجديد له رمز خاص، والمباع رمزه يروح للمشتري
-      h[i] = { n: name(m[4]), k: att.k, p: 0, c: code }; try { ws.send(JSON.stringify(['o', 'r', op, i, 1, price, '', code])); } catch (e) {} if (cur) await this.ownPay(cur.k); }
+      h[i] = { n: name(m[4]), k: att.k, p: 0, c: code, t: now }; try { ws.send(JSON.stringify(['o', 'r', op, i, 1, price, '', code])); } catch (e) {} if (cur) await this.ownPay(cur.k); }
     else if (op === 'sell') { const p = m[3]; if (!cur || cur.k !== att.k || !Number.isInteger(p) || p < 0 || p > 999999) return reply(false); cur.p = p; reply(true, p); }
     else if (op === 'in') {                      // دخول البيت: صاحبه، أو اللي معه الرمز
       if (cur && cur.k === att.k) return reply(true);
@@ -53,6 +56,12 @@ export class Room extends DurableObject {
       if (cur && cur.c && typeof m[3] === 'string' && m[3] === cur.c) { r.bad = 0; return reply(true); }
       r.bad = (r.bad || 0) + 1; if (r.bad >= 5) { r.bad = 0; r.lock = now + 60000; } return reply(false, 0, 'code'); }
     else if (op === 'code') { const c = m[3]; if (!cur || cur.k !== att.k || typeof c !== 'string' || !/^(\d{4})?$/.test(c)) return reply(false); cur.c = c; reply(true, c ? 1 : 0); }
+    else if (op === 'take') {                    // صاحب اللعبة يسحب أي بيت ويرجعه للقرية
+      if (typeof m[3] !== 'string' || !/^[0-9a-f]{64}$/.test(m[3]) || now < (r.lock || 0)) return reply(false, 0, 'wait');
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ak-adm:' + m[3]))), hx = Array.from(d).map(x => x.toString(16).padStart(2, '0')).join('');
+      if (!this.own.adm) { if (!h[11] || h[11].k !== att.k) return reply(false, 0, 'no'); this.own.adm = hx; }          // أول مرة: من جهاز صاحب بيت أبو خالد بس
+      if (this.own.adm !== hx) { r.bad = (r.bad || 0) + 1; if (r.bad >= 3) { r.bad = 0; r.lock = now + 300000; } return reply(false, 0, 'no'); }
+      if (!cur) return reply(false, 0, 'no'); h[i] = null; reply(true); }
     else if (op === 'drop') return reply(false, 0, 'no');          // البيت ما يرجع للقرية: لازم ينباع للاعب ثاني
     else return;
     await this.ctx.storage.put('own', this.own); this.ownCast();
